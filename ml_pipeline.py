@@ -5,7 +5,7 @@ Implements:
 2. Careful Scoring (Macro F1, Weighted F1, MAE, Precision, Recall, Confusion Matrix)
 3. Sample Balancing (Comparison of Raw Imbalanced vs Balanced Sample)
 4. Explainable AI (XAI) using External Permutation Importance + Tree Feature Importance
-5. Wine Aging Potential & Market Price Tier Estimator
+5. Wine Aging Potential & Market Price Tier Estimator (11 Chemical Properties + Age + Base Price)
 6. Preprocessing & Validation according to LLD specifications
 """
 
@@ -20,7 +20,7 @@ from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.neural_network import MLPClassifier
 from sklearn.metrics import (
     accuracy_score, f1_score, precision_score, recall_score,
-    mean_absolute_error, confusion_matrix, classification_report
+    mean_absolute_error, confusion_matrix
 )
 from sklearn.inspection import permutation_importance
 
@@ -30,7 +30,7 @@ DATA_PATH = os.path.join(BASE_DIR, "wine_data.csv")
 
 os.makedirs(MODELS_DIR, exist_ok=True)
 
-# 11 Chemical Features definition with Units, Ranges, and Defaults as per LLD
+# 11 Chemical Features + Wine Age definition with Units, Ranges, and Defaults
 FEATURE_METADATA = {
     "fixed acidity": {
         "unit": "g(tartaric acid)/dm³",
@@ -86,10 +86,19 @@ FEATURE_METADATA = {
         "unit": "% by volume",
         "min": 8.0, "max": 15.0, "default": 10.4, "step": 0.1,
         "description": "Percentage alcohol content; directly correlates with perceived body, warmth & quality."
+    },
+    "age": {
+        "unit": "years",
+        "min": 0, "max": 30, "default": 3, "step": 1,
+        "description": "Bottle/cellar age of the wine in years since vintage; enhances complexity and price."
     }
 }
 
+# Full list (11 chemical properties + age) for UI, validation, and pricing
 FEATURES_LIST = list(FEATURE_METADATA.keys())
+
+# Strictly the 11 chemical features used to train & query the UCI ML models
+CHEMICAL_FEATURES = [f for f in FEATURES_LIST if f != "age"]
 
 
 class DataLoader:
@@ -99,10 +108,8 @@ class DataLoader:
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Dataset file not found at: {filepath}")
         df = pd.read_csv(filepath)
-        # Drop redundant Id column if present
         if 'Id' in df.columns:
             df = df.drop(columns=['Id'])
-        # Handle missing values by median imputation if any
         if df.isnull().values.any():
             df = df.fillna(df.median(numeric_only=True))
         return df
@@ -114,7 +121,7 @@ class SampleBalancer:
     def balance_samples(X, y, random_state=42):
         rng = np.random.RandomState(random_state)
         classes, counts = np.unique(y, return_counts=True)
-        max_count = int(np.percentile(counts, 75)) # Target count to avoid over-inflating ultra-rare
+        max_count = int(np.percentile(counts, 75))
         target_count = max(max_count, 200)
 
         X_resampled_list = []
@@ -124,10 +131,8 @@ class SampleBalancer:
             idx = np.where(y == cls)[0]
             current_count = len(idx)
             if current_count < target_count:
-                # Resample with replacement + slight Gaussian noise (SMOTE-like perturbation)
                 chosen_idx = rng.choice(idx, size=target_count, replace=True)
                 X_cls = X[chosen_idx].copy()
-                # Add micro-jitter (1% std) to prevent exact duplicates
                 noise = rng.normal(0, 0.01 * np.std(X[idx], axis=0, ddof=1) + 1e-6, size=X_cls.shape)
                 X_cls += noise
                 y_cls = np.full(target_count, cls)
@@ -141,53 +146,44 @@ class SampleBalancer:
         X_resampled = np.vstack(X_resampled_list)
         y_resampled = np.concatenate(y_resampled_list)
 
-        # Shuffle
         perm = rng.permutation(len(y_resampled))
         return X_resampled[perm], y_resampled[perm]
 
 
 class WineSommelierEstimator:
-    """Estimates Aging Potential (cellar lifespan) and Market Price Tier."""
-    @staticmethod
-    def calculate_aging_and_price(features_dict, predicted_quality):
-        """
-        Calculates:
-        1. Aging Potential (Cellar life in years, Category, Drink Window)
-        2. Estimated Price Tier ($ range and market category)
-        Based on chemical pillars:
-        - Alcohol (acts as preservative: higher alcohol = longer aging)
-        - Volatile Acidity (spoilage marker: high volatile acidity reduces aging capability)
-        - Total SO2 / Free SO2 ratio (antioxidant protection)
-        - pH (lower pH ~3.2-3.4 stabilizes colour and tannins)
-        - Fixed Acidity (structure)
-        - Predicted Quality
-        """
-        alcohol = features_dict.get("alcohol", 10.4)
-        vol_acidity = features_dict.get("volatile acidity", 0.52)
-        fixed_acidity = features_dict.get("fixed acidity", 8.3)
-        ph = features_dict.get("pH", 3.31)
-        sulphates = features_dict.get("sulphates", 0.65)
+    """Estimates Aging Potential (cellar lifespan) and Market Price from Base Price, 11 Chemical Properties & Age."""
+
+    BASE_PRICE = 15.00  # Base bottle price ($)
+
+    @classmethod
+    def calculate_aging_and_price(cls, features_dict, predicted_quality):
+        # Extract all 11 chemical properties + age with defaults
+        fixed_acidity = float(features_dict.get("fixed acidity", FEATURE_METADATA["fixed acidity"]["default"]))
+        vol_acidity = float(features_dict.get("volatile acidity", FEATURE_METADATA["volatile acidity"]["default"]))
+        citric_acid = float(features_dict.get("citric acid", FEATURE_METADATA["citric acid"]["default"]))
+        residual_sugar = float(features_dict.get("residual sugar", FEATURE_METADATA["residual sugar"]["default"]))
+        chlorides = float(features_dict.get("chlorides", FEATURE_METADATA["chlorides"]["default"]))
+        free_so2 = float(features_dict.get("free sulfur dioxide", FEATURE_METADATA["free sulfur dioxide"]["default"]))
+        total_so2 = float(features_dict.get("total sulfur dioxide", FEATURE_METADATA["total sulfur dioxide"]["default"]))
+        density = float(features_dict.get("density", FEATURE_METADATA["density"]["default"]))
+        ph = float(features_dict.get("pH", FEATURE_METADATA["pH"]["default"]))
+        sulphates = float(features_dict.get("sulphates", FEATURE_METADATA["sulphates"]["default"]))
+        alcohol = float(features_dict.get("alcohol", FEATURE_METADATA["alcohol"]["default"]))
+        age = float(features_dict.get("age", FEATURE_METADATA["age"]["default"]))
         quality = float(predicted_quality)
 
-        # Aging Score calculation (0 to 100)
+        # 1. Aging Score calculation (0 to 100)
         aging_score = 40.0
-        # Quality contribution
         aging_score += (quality - 5.0) * 15.0
-        # Alcohol contribution
         aging_score += (alcohol - 10.0) * 5.0
-        # Acidity structure
         if 3.2 <= ph <= 3.5:
             aging_score += 8.0
         elif ph > 3.6:
             aging_score -= 10.0
-        # Fixed acidity structure
         aging_score += (fixed_acidity - 7.0) * 2.0
-        # Volatile acidity penalty
         if vol_acidity > 0.65:
             aging_score -= (vol_acidity - 0.65) * 35.0
-        # Sulphates preservation
         aging_score += (sulphates - 0.5) * 10.0
-
         aging_score = max(5.0, min(95.0, aging_score))
 
         if aging_score < 35:
@@ -207,44 +203,53 @@ class WineSommelierEstimator:
             aging_window = "10 - 15+ Years"
             aging_desc = "Exceptional balance, strong structural alcohol, high protective sulphates, and superb acid spine suited for extended library aging."
 
-        # Price Tier Estimation based on Quality + Aging capability
-        base_price = 12.0
-        if quality <= 4:
-            price_min = 8.0
-            price_max = 14.0
-            price_tier = "Value / Table Wine"
-            price_badge = "$8 - $14"
-            price_desc = "Accessible everyday table wine crafted for immediate consumption."
-        elif quality == 5:
-            price_min = 14.0
-            price_max = 24.0
-            price_tier = "Commercial Standard"
-            price_badge = "$14 - $24"
-            price_desc = "Standard commercial bottling; clean, dependable profile found in retail markets."
-        elif quality == 6:
-            price_min = 25.0
-            price_max = 45.0
-            price_tier = "Premium Selection"
-            price_badge = "$25 - $45"
-            price_desc = "Above-average craftsmanship with distinguished varietal character and balance."
-        elif quality == 7:
-            price_min = 50.0
-            price_max = 95.0
-            price_tier = "Artisanal Reserve"
-            price_badge = "$50 - $95"
-            price_desc = "High-tier boutique lot exhibiting complex aromatic integration and superior fruit quality."
-        else: # Quality >= 8
-            price_min = 100.0
-            price_max = 220.0
-            price_tier = "Grand Cru / Icon Collection"
-            price_badge = "$100 - $220+"
-            price_desc = "Collector-grade vintage displaying pitch-perfect chemistry, intense persistence, and cellar pedigree."
+        # 2. Price Calculation based on Base Price + 11 Chemical Properties + Age
+        chem_adjustment = 0.0
+        chem_adjustment += (fixed_acidity - 8.3) * 0.60                      # 1. Fixed acidity structure
+        chem_adjustment -= (vol_acidity - 0.52) * 14.00                      # 2. Volatile acidity spoilage penalty
+        chem_adjustment += (citric_acid - 0.27) * 5.00                       # 3. Citric acid brightness
+        chem_adjustment += (residual_sugar - 2.5) * 0.35                     # 4. Residual sugar body
+        chem_adjustment -= (chlorides - 0.08) * 30.00                        # 5. Chlorides salinity penalty
+        chem_adjustment += (free_so2 - 14.0) * 0.08                          # 6. Free SO2 freshness protection
+        chem_adjustment -= max(0.0, (total_so2 - 100.0)) * 0.04              # 7. Excessive total SO2 penalty
+        chem_adjustment -= (density - 0.9967) * 400.00                       # 8. Lower density (richer extract/alcohol) bonus
+        chem_adjustment += 2.50 if 3.2 <= ph <= 3.5 else -1.50               # 9. Optimal pH balance
+        chem_adjustment += (sulphates - 0.65) * 12.00                        # 10. Sulphates preservation bonus
+        chem_adjustment += (alcohol - 10.4) * 3.20                           # 11. Alcohol body & warmth bonus
 
-        # Modulate slightly by aging potential
-        if aging_score > 70:
-            price_max = round(price_max * 1.25, 1)
+        # Quality tier adjustment
+        quality_adjustment = (quality - 5.0) * 7.50
+
+        # Age appreciation adjustment (higher structural aging score compounds bottle age value)
+        structure_multiplier = 0.75 + (aging_score / 100.0) * 0.75
+        effective_years = min(age, 15.0) + max(0.0, age - 15.0) * 0.5
+        age_adjustment = effective_years * 3.25 * structure_multiplier
+
+        estimated_price = round(max(8.0, cls.BASE_PRICE + chem_adjustment + quality_adjustment + age_adjustment), 2)
+        price_min = round(estimated_price * 0.90, 2)
+        price_max = round(estimated_price * 1.12, 2)
+        price_badge = f"${estimated_price:.2f} (${price_min:.0f}–${price_max:.0f})"
+
+        if estimated_price < 18.0:
+            price_tier = "Value / Table Wine"
+            price_desc = f"Base price ${cls.BASE_PRICE:.2f} adjusted by 11 chemical readings & {int(age)} yr(s) age. Accessible everyday bottling."
+        elif estimated_price < 32.0:
+            price_tier = "Commercial Standard"
+            price_desc = f"Base price ${cls.BASE_PRICE:.2f} adjusted by 11 chemical readings & {int(age)} yr(s) age. Clean, dependable retail profile."
+        elif estimated_price < 55.0:
+            price_tier = "Premium Selection"
+            price_desc = f"Base price ${cls.BASE_PRICE:.2f} adjusted by 11 chemical readings & {int(age)} yr(s) age. Distinguished varietal character."
+        elif estimated_price < 95.0:
+            price_tier = "Artisanal Reserve"
+            price_desc = f"Base price ${cls.BASE_PRICE:.2f} adjusted by 11 chemical readings & {int(age)} yr(s) age. Boutique lot with strong cellar pedigree."
+        else:
+            price_tier = "Grand Cru / Icon Collection"
+            price_desc = f"Base price ${cls.BASE_PRICE:.2f} adjusted by 11 chemical readings & {int(age)} yr(s) age. Collector-grade vintage valuation."
 
         return {
+            "base_price": cls.BASE_PRICE,
+            "estimated_price": estimated_price,
+            "age_years": int(age),
             "aging_score": round(aging_score, 1),
             "aging_tier": aging_tier,
             "aging_window": aging_window,
@@ -272,26 +277,22 @@ class ModelPipeline:
     def train_and_evaluate(self):
         print("Starting Wine Quality Analyzer ML Pipeline training...")
         self.df = DataLoader.load_data()
-        X = self.df[FEATURES_LIST].values
+        X = self.df[CHEMICAL_FEATURES].values
         y = self.df["quality"].values
         self.classes_ = sorted(list(np.unique(y)))
 
-        # Split into Train and Test (80/20 split as per LLD specification)
         X_train, X_test, y_train, y_test = train_test_split(
             X, y, test_size=0.20, random_state=42, stratify=y
         )
 
-        # Scale features
         self.scaler = StandardScaler()
         X_train_scaled = self.scaler.fit_transform(X_train)
         X_test_scaled = self.scaler.transform(X_test)
 
-        # Balance training data
         X_train_balanced, y_train_balanced = SampleBalancer.balance_samples(
             X_train_scaled, y_train, random_state=42
         )
 
-        # Store balancing distribution statistics
         orig_cls, orig_counts = np.unique(y_train, return_counts=True)
         bal_cls, bal_counts = np.unique(y_train_balanced, return_counts=True)
         self.balancing_info = {
@@ -302,10 +303,6 @@ class ModelPipeline:
             "insight": "Wine dataset is heavily biased towards scores 5 and 6 (~82%). Minority classes 3, 4, 7 and 8 suffer extreme false negatives without sample balancing."
         }
 
-        # Define 3 core models:
-        # 1. Random Forest
-        # 2. Gradient Boosting
-        # 3. Neural Network (MLP)
         model_defs = {
             "Random Forest": RandomForestClassifier(
                 n_estimators=150, max_depth=12, random_state=42, min_samples_split=3
@@ -319,17 +316,13 @@ class ModelPipeline:
             )
         }
 
-        # We will train each model on BOTH raw and balanced sets to demonstrate the balancing effect!
         self.metrics = {"raw_models": {}, "balanced_models": {}}
 
-        # Train on raw
         for name, model in model_defs.items():
-            print(f"Training {name} on raw (imbalanced) data...")
             model.fit(X_train_scaled, y_train)
             y_pred = model.predict(X_test_scaled)
             self.metrics["raw_models"][name] = self._compute_scores(y_test, y_pred)
 
-        # Re-initialize and train on balanced data (production models)
         trained_balanced_models = {
             "Random Forest": RandomForestClassifier(
                 n_estimators=150, max_depth=12, random_state=42, min_samples_split=3
@@ -344,32 +337,25 @@ class ModelPipeline:
         }
 
         for name, model in trained_balanced_models.items():
-            print(f"Training {name} on balanced data...")
             model.fit(X_train_balanced, y_train_balanced)
             y_pred = model.predict(X_test_scaled)
             scores = self._compute_scores(y_test, y_pred)
             self.metrics["balanced_models"][name] = scores
             self.models[name] = model
 
-        # Explainable AI (XAI) computation:
-        # 1. Random Forest MDI (Gini Importance)
-        # 2. Gradient Boosting Feature Importance
-        # 3. External Model-Agnostic method: Permutation Feature Importance on Test Set
-        print("Computing Explainable AI (XAI) and Permutation Feature Importances...")
         rf_model = self.models["Random Forest"]
         gb_model = self.models["Gradient Boosting"]
 
         rf_gini = rf_model.feature_importances_
         gb_gain = gb_model.feature_importances_
 
-        # External method: Permutation Importance
         perm_res = permutation_importance(
             rf_model, X_test_scaled, y_test, n_repeats=10, random_state=42, scoring="f1_weighted"
         )
         perm_imp = perm_res.importances_mean
 
         feature_analysis = []
-        for i, feat in enumerate(FEATURES_LIST):
+        for i, feat in enumerate(CHEMICAL_FEATURES):
             meta = FEATURE_METADATA[feat]
             feature_analysis.append({
                 "feature": feat,
@@ -382,17 +368,14 @@ class ModelPipeline:
                 "range": [meta["min"], meta["max"]]
             })
 
-        # Sort features by permutation importance
         feature_analysis.sort(key=lambda x: x["permutation_importance"], reverse=True)
         self.feature_importances = feature_analysis
 
-        # Save artifacts
         joblib.dump(self.scaler, os.path.join(MODELS_DIR, "scaler.joblib"))
         for name, model in self.models.items():
             safe_name = name.lower().replace(" ", "_")
             joblib.dump(model, os.path.join(MODELS_DIR, f"{safe_name}.joblib"))
 
-        # Save pipeline metadata JSON for fast server bootstrap
         summary_payload = {
             "classes": [int(c) for c in self.classes_],
             "metrics": self.metrics,
@@ -403,11 +386,9 @@ class ModelPipeline:
         with open(os.path.join(MODELS_DIR, "pipeline_summary.json"), "w", encoding="utf-8") as f:
             json.dump(summary_payload, f, indent=2)
 
-        print("ML Pipeline trained and saved successfully!")
         return summary_payload
 
     def _compute_scores(self, y_true, y_pred):
-        """Computes careful scoring metrics suited for imbalanced quality scores."""
         acc = accuracy_score(y_true, y_pred)
         macro_f1 = f1_score(y_true, y_pred, average="macro", zero_division=0)
         weighted_f1 = f1_score(y_true, y_pred, average="weighted", zero_division=0)
@@ -433,7 +414,7 @@ class ModelPipeline:
         }
 
     def predict(self, feature_values_dict, model_name="Random Forest"):
-        """Performs real-time prediction, Sommelier aging analysis, and price valuation."""
+        """Performs real-time prediction (11 chemical features), Sommelier aging analysis, and price valuation (11 chemical features + age)."""
         if not self.models:
             self._load_saved_models()
 
@@ -442,16 +423,17 @@ class ModelPipeline:
 
         model = self.models[model_name]
 
-        # Extract features in correct order with default fallbacks
-        features_vec = []
+        # Sanitize and clamp all 12 inputs (11 chemical + age)
+        sanitized_inputs = {}
         for feat in FEATURES_LIST:
-            val = float(feature_values_dict.get(feat, FEATURE_METADATA[feat]["default"]))
-            # Clamp to allowed range
+            raw_val = feature_values_dict.get(feat)
+            val = float(raw_val) if raw_val is not None and raw_val != "" else float(FEATURE_METADATA[feat]["default"])
             min_v = FEATURE_METADATA[feat]["min"]
             max_v = FEATURE_METADATA[feat]["max"]
-            val = max(min_v, min(max_v, val))
-            features_vec.append(val)
+            sanitized_inputs[feat] = max(min_v, min(max_v, val))
 
+        # Pass only the 11 chemical features to the ML model
+        features_vec = [sanitized_inputs[feat] for feat in CHEMICAL_FEATURES]
         X_input = np.array([features_vec])
         X_scaled = self.scaler.transform(X_input)
 
@@ -463,12 +445,11 @@ class ModelPipeline:
             for cls_label, p in zip(model.classes_, probs):
                 probabilities[int(cls_label)] = round(float(p), 4)
 
-        # Compute Sommelier aging & price analysis
+        # Compute Sommelier aging & price using 11 chemical features + age + base price
         sommelier_eval = WineSommelierEstimator.calculate_aging_and_price(
-            feature_values_dict, predicted_class
+            sanitized_inputs, predicted_class
         )
 
-        # Quality badge
         if predicted_class <= 4:
             quality_badge = "Low / Deficient"
             badge_color = "red"
@@ -489,7 +470,7 @@ class ModelPipeline:
             "badge_color": badge_color,
             "probabilities": probabilities,
             "aging_and_price": sommelier_eval,
-            "inputs": {feat: float(feature_values_dict.get(feat, FEATURE_METADATA[feat]["default"])) for feat in FEATURES_LIST}
+            "inputs": sanitized_inputs
         }
 
     def _load_saved_models(self):
