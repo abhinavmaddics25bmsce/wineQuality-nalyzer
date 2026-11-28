@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VinAI · Wine Quality, Aging & Price Intelligence System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Mermaid.js for LLD diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@600;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wine: {
+              50: '#fdf2f4',
+              100: '#fce7eb',
+              200: '#f8d2db',
+              300: '#f2adbe',
+              400: '#e87b99',
+              500: '#d74e74',
+              600: '#c0335b',
+              700: '#a12347',
+              800: '#86203d',
+              900: '#711f37',
+              950: '#400b1a',
+            },
+            amberwine: {
+              500: '#d97706',
+              600: '#b45309',
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Cinzel"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0709;
+      color: #f3e8ee;
+    }
+    .glass-panel {
+      background: rgba(26, 15, 20, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(225, 78, 116, 0.15);
+    }
+    .glass-card {
+      background: rgba(38, 20, 29, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .wine-gradient {
+      background: linear-gradient(135deg, #711f37 0%, #a12347 50%, #d74e74 100%);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    input[type=range] {
+      accent-color: #e87b99;
+    }
+    /* custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #150a0e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #711f37;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-wine-600 selection:text-white">
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="sticky top-0 z-50 glass-panel border-b border-wine-900/60 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-2xl wine-gradient flex items-center justify-center shadow-lg shadow-wine-900/40 text-2xl">
+          🍷
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-2xl font-bold font-display tracking-wide text-white">VinAI</h1>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-wine-500/20 text-wine-300 border border-wine-500/30 font-semibold tracking-wider uppercase">AIML Project</span>
+          </div>
+          <p class="text-xs text-wine-300/80">Wine Quality, Cellar Aging & Market Price Intelligence</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Badges -->
+      <div class="hidden md:flex items-center space-x-3">
+        <div class="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Models In-Memory (RAM)</span>
+        </div>
+        <a href="/api/export_lld_markdown" download class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-wine-800/60 hover:bg-wine-700/80 text-wine-200 border border-wine-600/40 text-xs font-semibold transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export LLD (.md)</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- TAB NAVIGATION BAR -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto py-2.5 no-scrollbar text-sm font-medium" id="tabNav">
+        <button onclick="switchTab('predictor')" id="tabBtn-predictor" class="tab-btn px-4 py-2 rounded-xl text-white bg-wine-600 shadow-md font-semibold flex items-center space-x-2 transition">
+          <span>🍷 Live Analyzer</span>
+        </button>
+        <button onclick="switchTab('careful-scoring')" id="tabBtn-careful-scoring" class="tab-btn px-4 py-2 rounded-xl text-wine-200 hover:text-white hover:bg-wine-900/40 flex items-center space-x-2 transition">
+          <span>📊 Careful Scoring</span>
+        </button>
+        <button onclick="switchTab('balancing')" id="tabBtn-balancing" class="tab-btn px-4 py-2 rounded-xl text-wine-200 hover:text-white hover:bg-wine-900/40 flex items-center space-x-2 transition">
+          <span>⚖️ Sample Balancing</span>
+        </button>
+        <button onclick="switchTab('xai')" id="tabBtn-xai" class="tab-btn px-4 py-2 rounded-xl text-wine-200 hover:text-white hover:bg-wine-900/40 flex items-center space-x-2 transition">
+          <span>🧠 Explainable AI</span>
+        </button>
+        <button onclick="switchTab('batch')" id="tabBtn-batch" class="tab-btn px-4 py-2 rounded-xl text-wine-200 hover:text-white hover:bg-wine-900/40 flex items-center space-x-2 transition">
+          <span>📁 Batch CSV</span>
+        </button>
+        <button onclick="switchTab('lld')" id="tabBtn-lld" class="tab-btn px-4 py-2 rounded-xl text-wine-200 hover:text-white hover:bg-wine-900/40 flex items-center space-x-2 transition">
+          <span>📋 System Design (LLD)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+
+    <!-- ========================================================== -->
+    <!-- TAB 1: LIVE WINE ANALYZER & PREDICTOR                      -->
+    <!-- ========================================================== -->
+    <div id="tabContent-predictor" class="tab-content space-y-8">
+      
+      <!-- Top banner / Presets -->
+      <div class="glass-card rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white flex items-center space-x-2">
+            <span>Sensory Quality & Valuation Estimator</span>
+            <span class="text-xs bg-wine-500/20 text-wine-300 border border-wine-500/30 px-2 py-0.5 rounded-full font-normal">11 Physico-Chemical Inputs</span>
+          </h2>
+          <p class="text-sm text-wine-300/70 mt-1">Adjust chemical measurements to predict sensory quality (3–8), cellar aging life, and market price valuation.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-wine-300 font-medium">Quick Presets:</span>
+          <button onclick="loadPreset('reserve')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition">
+            🏆 Grand Reserve (Q8)
+          </button>
+          <button onclick="loadPreset('standard')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30 hover:bg-blue-500/30 transition">
+            🍇 Commercial Red (Q5)
+          </button>
+          <button onclick="loadPreset('flawed')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
+            ⚠️ High Acetic Flaw (Q3)
+          </button>
+          <button onclick="resetInputs()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-wine-900/60 text-wine-300 border border-wine-700/40 hover:bg-wine-800 transition">
+            ↺ Defaults
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Predictor Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Left: 11 Chemical Inputs (7 cols) -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+          <div class="flex items-center justify-between border-b border-wine-900/60 pb-4">
+            <h3 class="font-bold text-lg text-white">Physico-Chemical Measurements</h3>
+            <!-- Model Selector -->
+            <div class="flex items-center space-x-2">
+              <label for="modelSelect" class="text-xs font-medium text-wine-300">Model:</label>
+              <select id="modelSelect" onchange="runPrediction()" class="bg-wine-950/80 border border-wine-700/60 text-white rounded-xl text-xs px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-wine-500 font-semibold">
+                <option value="Random Forest" selected>Random Forest (Balanced)</option>
+                <option value="Gradient Boosting">Gradient Boosting</option>
+                <option value="Neural Network">Neural Network (MLP)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Input Groups -->
+          <div class="space-y-6" id="inputSlidersContainer">
+            <!-- Dynamically populated via JS with 11 sliders & number inputs -->
+          </div>
+
+          <div class="pt-4 border-t border-wine-900/60 flex items-center justify-between">
+            <span class="text-xs text-wine-400">All 11 inputs validate against UCI physiological domain limits.</span>
+            <button onclick="runPrediction()" class="wine-gradient hover:opacity-95 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-wine-900/50 text-sm transition">
+              ⚡ Analyze Sample
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Real-time Analysis Card (5 cols) -->
+        <div class="lg:col-span-5 space-y-6 sticky top-28">
+          
+          <!-- Quality Output Card -->
+          <div class="glass-panel rounded-3xl p-6 sm:p-8 border-t-4 border-t-wine-500 relative overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs uppercase font-bold tracking-widest text-wine-300/80">Predicted Sensory Rating</span>
+              <span id="qualityBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                Good Commercial
+              </span>
+            </div>
+
+            <!-- Main Score Display -->
+            <div class="flex items-baseline space-x-3 mb-4">
+              <span id="predictedQualityNumber" class="text-7xl font-extrabold font-display text-white tracking-tight">6</span>
+              <span class="text-2xl font-semibold text-wine-300/80">/ 10</span>
+              <span class="text-xs text-wine-300/60 ml-auto">Score Range: [3 - 8]</span>
+            </div>
+
+            <!-- Model Pill -->
+            <div class="text-xs text-wine-300/80 bg-wine-950/60 rounded-lg p-2.5 mb-6 border border-wine-800/40 flex items-center justify-between">
+              <span>Evaluated using:</span>
+              <span id="activeModelLabel" class="font-bold text-white">Random Forest (Balanced)</span>
+            </div>
+
+            <!-- Probability Distribution Bar -->
+            <div class="space-y-2 mb-6">
+              <div class="flex justify-between text-xs text-wine-300 font-medium">
+                <span>Class Probability Distribution</span>
+                <span id="highestProbLabel" class="text-wine-400">P(Q=6): 64%</span>
+              </div>
+              <div class="h-2.5 w-full bg-wine-950 rounded-full overflow-hidden flex" id="probBarContainer">
+                <!-- Stacked probability bars injected here -->
+              </div>
+            </div>
+
+            <!-- Radar / Probabilities Chart -->
+            <div class="h-44 w-full">
+              <canvas id="qualityProbChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Aging Potential & Cellar Life Card -->
+          <div class="glass-panel rounded-3xl p-6 border-l-4 border-l-amber-500 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="text-lg">⏳</span>
+                <h4 class="font-bold text-white text-sm">Aging Potential & Cellar Life</h4>
+              </div>
+              <span id="agingWindowBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                3 - 5 Years
+              </span>
+            </div>
+            <div class="flex items-center space-x-3">
+              <div class="flex-1 bg-wine-950 h-2 rounded-full overflow-hidden">
+                <div id="agingScoreProgress" class="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" style="width: 58%"></div>
+              </div>
+              <span id="agingScoreNumber" class="text-xs font-bold text-amber-300">58/100</span>
+            </div>
+            <p id="agingDescription" class="text-xs text-wine-200/80 leading-relaxed">
+              Balanced structure with stable acidity and alcohol. Will develop pleasing secondary aromas over 3 to 5 years.
+            </p>
+          </div>
+
+          <!-- Market Price Tier Valuation Card -->
+          <div class="glass-panel rounded-3xl p-6 border-l-4 border-l-emerald-500 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="text-lg">💰</span>
+                <h4 class="font-bold text-white text-sm">Market Price Tier</h4>
+              </div>
+              <span id="priceBadgeDisplay" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                $25 - $45
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-wine-300">Category:</span>
+              <span id="priceTierLabel" class="font-bold text-white">Premium Selection</span>
+            </div>
+            <p id="priceDescription" class="text-xs text-wine-200/80 leading-relaxed">
+              Above-average craftsmanship with distinguished varietal character and balance suited for boutique retail.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 2: CAREFUL SCORING & MODEL COMPARISON                  -->
+    <!-- ========================================================== -->
+    <div id="tabContent-careful-scoring" class="tab-content hidden space-y-8">
+      
+      <!-- PDF Page 8 Requirement Highlight Box -->
+      <div class="glass-panel rounded-3xl p-6 border-l-4 border-l-rose-500 bg-wine-950/40 shadow-xl">
+        <div class="flex items-start space-x-4">
+          <span class="text-2xl mt-0.5">⚠️</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Why Accuracy Alone Flatters The Model (PDF Project 25 Guideline)</h3>
+            <p class="text-sm text-wine-200/90 mt-1 leading-relaxed">
+              In this wine dataset, <strong>82.7%</strong> of all samples score either <strong>5 or 6</strong>. A naive baseline model that always guesses score 5 or 6 would achieve roughly ~70% raw accuracy while completely missing all exceptional wines (scores 7, 8) and flawed wines (scores 3, 4). Therefore, <strong>Macro F1</strong>, <strong>Weighted F1</strong>, and <strong>Mean Absolute Error (MAE)</strong> are the mandatory evaluation metrics.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Models Metrics Comparison Table -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between border-b border-wine-900/60 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">Multi-Model Performance Benchmark (Balanced Test Evaluation)</h3>
+            <p class="text-xs text-wine-300/70 mt-0.5">Random Forest vs Gradient Boosting vs Neural Network (MLP)</p>
+          </div>
+          <span class="text-xs bg-wine-500/20 text-wine-300 border border-wine-500/30 px-3 py-1 rounded-full font-semibold">Stratified 80/20 Split</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-wine-200">
+            <thead class="bg-wine-950/80 text-xs uppercase text-wine-300 font-bold border-b border-wine-800">
+              <tr>
+                <th class="py-3.5 px-4">Model Architecture</th>
+                <th class="py-3.5 px-4">Accuracy</th>
+                <th class="py-3.5 px-4 text-emerald-400 font-extrabold">Macro F1 ⭐</th>
+                <th class="py-3.5 px-4">Weighted F1</th>
+                <th class="py-3.5 px-4 text-amber-300 font-extrabold">MAE (Error) ⭐</th>
+                <th class="py-3.5 px-4">Macro Precision</th>
+                <th class="py-3.5 px-4">Macro Recall</th>
+              </tr>
+            </thead>
+            <tbody id="modelsMetricsTableBody" class="divide-y divide-wine-900/40">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Confusion Matrix & Radar Visualizations -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Confusion Matrix (7 cols) -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between border-b border-wine-900/60 pb-3">
+            <div>
+              <h4 class="font-bold text-white">Confusion Matrix Heatmap</h4>
+              <p class="text-xs text-wine-300/70">True Quality vs Predicted Quality</p>
+            </div>
+            <select id="cmModelSelect" onchange="renderConfusionMatrix()" class="bg-wine-950 border border-wine-700/60 text-white rounded-lg text-xs px-2.5 py-1 focus:outline-none">
+              <option value="Random Forest" selected>Random Forest</option>
+              <option value="Gradient Boosting">Gradient Boosting</option>
+              <option value="Neural Network">Neural Network</option>
+            </select>
+          </div>
+
+          <div id="confusionMatrixContainer" class="overflow-x-auto py-2">
+            <!-- Rendered confusion grid -->
+          </div>
+          <p class="text-xs text-wine-400">Notice the heavy diagonal concentration with predictions rarely straying more than ±1 quality step (low MAE).</p>
+        </div>
+
+        <!-- Radar Comparison Chart (5 cols) -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-8 space-y-4">
+          <div class="border-b border-wine-900/60 pb-3">
+            <h4 class="font-bold text-white">Models Radar Comparison</h4>
+            <p class="text-xs text-wine-300/70">Multi-metric capability footprint</p>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="radarCompareChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 3: SAMPLE BALANCING ANALYSIS                           -->
+    <!-- ========================================================== -->
+    <div id="tabContent-balancing" class="tab-content hidden space-y-8">
+      
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="border-b border-wine-900/60 pb-4">
+          <h3 class="text-lg font-bold text-white">Class Imbalance & Synthetic Balancing Pipeline</h3>
+          <p class="text-sm text-wine-300/80 mt-1">Comparing raw wine distribution vs balanced training set to prevent minority class starvation.</p>
+        </div>
+
+        <!-- Before & After Charts Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="glass-card rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-rose-300 text-sm">Raw Imbalanced Distribution</h4>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">Total: 1,143 samples</span>
+            </div>
+            <div class="h-60 w-full">
+              <canvas id="rawDistChart"></canvas>
+            </div>
+            <p class="text-xs text-wine-400">Notice extreme skew: Score 3 has only 6 samples, while Score 5 has 483 samples (80x ratio!).</p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-emerald-300 text-sm">Balanced Sample Distribution</h4>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Oversampled + Jitter</span>
+            </div>
+            <div class="h-60 w-full">
+              <canvas id="balancedDistChart"></canvas>
+            </div>
+            <p class="text-xs text-wine-400">Minority classes augmented to threshold using Gaussian feature perturbation to establish clear decision boundaries.</p>
+          </div>
+        </div>
+
+        <!-- Academic Explanations for Student Viva -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+          <div class="glass-card rounded-2xl p-5 space-y-2 border-t-2 border-t-wine-500">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-wine-300">1. The Problem</h5>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              Standard cross-entropy and Gini impurity reward models for predicting majority classes (5 & 6) and ignoring rare outliers, causing total recall failure on vintage scores 3, 4, 8.
+            </p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 space-y-2 border-t-2 border-t-amber-500">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-amber-300">2. Balancing Strategy</h5>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              We apply SMOTE-inspired continuous oversampling: minority samples receive micro-Gaussian noise along feature vectors, preserving physiological variance without duplicate overfitting.
+            </p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 space-y-2 border-t-2 border-t-emerald-500">
+            <h5 class="text-xs font-bold uppercase tracking-wider text-emerald-300">3. The Benefit</h5>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              Macro F1 improves significantly on the independent test set, and the model gains the ability to successfully distinguish reserve collection wines (Quality 7 & 8).
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 4: EXPLAINABLE AI (XAI) & GRAPHS                       -->
+    <!-- ========================================================== -->
+    <div id="tabContent-xai" class="tab-content hidden space-y-8">
+      
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between border-b border-wine-900/60 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">Explainable AI (XAI): External Permutation Importance vs Tree Gini</h3>
+            <p class="text-xs text-wine-300/80 mt-1">Fulfills project requirement: "Show which feature most importance use external method ex ai".</p>
+          </div>
+          <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold">Model-Agnostic XAI</span>
+        </div>
+
+        <!-- Comparative Feature Importance Chart -->
+        <div class="h-80 w-full">
+          <canvas id="featureImportanceChart"></canvas>
+        </div>
+
+        <!-- Chemical Drivers Breakdown Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+          
+          <div class="glass-card rounded-2xl p-6 border-t-4 border-t-emerald-500 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-400">#1 Top Driver</span>
+              <span class="text-xs bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded font-mono">Perm: ~0.086</span>
+            </div>
+            <h4 class="text-base font-bold text-white">Alcohol Content (% vol)</h4>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              Alcohol provides perceived body, warmth, and sweetness. High quality red wines consistently feature 11.5%–13.5% alcohol, giving them structural persistence.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 border-t-4 border-t-blue-500 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-400">#2 Preservative Driver</span>
+              <span class="text-xs bg-blue-500/10 text-blue-300 px-2 py-0.5 rounded font-mono">Perm: ~0.065</span>
+            </div>
+            <h4 class="text-base font-bold text-white">Sulphates (g/dm³)</h4>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              Potassium sulphate acts as antioxidant and antimicrobial agent. Adequate sulphates protect delicate esters and prevent premature wine browning/spoilage.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-2xl p-6 border-t-4 border-t-rose-500 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-rose-400">#3 Inverse Spoilage Driver</span>
+              <span class="text-xs bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded font-mono">Perm: ~0.011</span>
+            </div>
+            <h4 class="text-base font-bold text-white">Volatile Acidity (g/dm³)</h4>
+            <p class="text-xs text-wine-200/80 leading-relaxed">
+              Strong negative correlation with quality. High levels of acetic acid introduce an unmistakable vinegar aroma, ruining sensory scores.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Full Features Ranking Table -->
+        <div class="overflow-x-auto pt-4">
+          <table class="w-full text-left text-sm text-wine-200">
+            <thead class="bg-wine-950/80 text-xs uppercase text-wine-300 font-bold border-b border-wine-800">
+              <tr>
+                <th class="py-3 px-4">Rank</th>
+                <th class="py-3 px-4">Chemical Feature</th>
+                <th class="py-3 px-4">Unit</th>
+                <th class="py-3 px-4 text-emerald-400 font-bold">External Permutation Importance</th>
+                <th class="py-3 px-4">Random Forest Gini</th>
+                <th class="py-3 px-4">Gradient Boosting Gain</th>
+                <th class="py-3 px-4">Domain Chemical Role</th>
+              </tr>
+            </thead>
+            <tbody id="featuresTableBody" class="divide-y divide-wine-900/40 text-xs">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 5: BATCH CSV PREDICTOR                                 -->
+    <!-- ========================================================== -->
+    <div id="tabContent-batch" class="tab-content hidden space-y-8">
+      
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="border-b border-wine-900/60 pb-4">
+          <h3 class="text-lg font-bold text-white">Batch Wine Sample Prediction</h3>
+          <p class="text-xs text-wine-300/80 mt-1">Upload a CSV containing 11 physico-chemical columns to process full cellar inventory or vintage lots.</p>
+        </div>
+
+        <!-- Upload Box -->
+        <div class="border-2 border-dashed border-wine-700/60 rounded-3xl p-8 text-center hover:border-wine-500 transition cursor-pointer bg-wine-950/30" id="dropZone" onclick="document.getElementById('csvFileInput').click()">
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleFileSelect(event)">
+          <div class="w-16 h-16 rounded-full bg-wine-900/40 text-wine-300 flex items-center justify-center mx-auto mb-3 text-3xl">
+            📄
+          </div>
+          <h4 class="font-bold text-white text-base">Select or Drag & Drop a Wine CSV</h4>
+          <p class="text-xs text-wine-400 mt-1">Must include 11 chemical features. Max size: 16 MB.</p>
+          <div class="mt-4 flex items-center justify-center space-x-3">
+            <span id="selectedFileName" class="text-xs font-semibold text-emerald-400"></span>
+            <button type="button" class="px-4 py-2 rounded-xl wine-gradient text-white text-xs font-bold shadow-md">
+              Browse Files
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Row -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <div class="flex items-center space-x-2">
+            <label class="text-xs text-wine-300 font-medium">Batch Model:</label>
+            <select id="batchModelSelect" class="bg-wine-950 border border-wine-700 text-white rounded-lg text-xs px-3 py-1.5 focus:outline-none">
+              <option value="Random Forest" selected>Random Forest</option>
+              <option value="Gradient Boosting">Gradient Boosting</option>
+              <option value="Neural Network">Neural Network</option>
+            </select>
+          </div>
+          <div class="flex items-center space-x-3">
+            <button onclick="downloadSampleCSV()" class="px-3.5 py-1.5 rounded-xl bg-wine-900/60 text-wine-300 hover:text-white border border-wine-700/50 text-xs font-medium transition">
+              📥 Download Sample CSV
+            </button>
+            <button onclick="uploadAndPredictBatch()" id="btnUploadBatch" class="px-5 py-2 rounded-xl wine-gradient text-white text-xs font-bold shadow-lg transition disabled:opacity-50">
+              ⚡ Run Batch Analysis
+            </button>
+          </div>
+        </div>
+
+        <!-- Batch Results Section (Hidden until uploaded) -->
+        <div id="batchResultsSection" class="hidden space-y-6 pt-4 border-t border-wine-900/60">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="font-bold text-white text-base">Batch Analysis Results</h4>
+              <p id="batchSummaryStats" class="text-xs text-wine-300/80 mt-0.5"></p>
+            </div>
+            <button onclick="exportBatchCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center space-x-1.5">
+              <span>Export Augmented CSV</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto max-h-96 rounded-2xl border border-wine-900/60">
+            <table class="w-full text-left text-xs text-wine-200">
+              <thead class="bg-wine-950 sticky top-0 text-wine-300 font-bold border-b border-wine-800">
+                <tr>
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Predicted Quality</th>
+                  <th class="py-2.5 px-3">Tier</th>
+                  <th class="py-2.5 px-3">Aging Window</th>
+                  <th class="py-2.5 px-3">Est. Price</th>
+                  <th class="py-2.5 px-3">Alcohol</th>
+                  <th class="py-2.5 px-3">Vol. Acidity</th>
+                  <th class="py-2.5 px-3">Sulphates</th>
+                </tr>
+              </thead>
+              <tbody id="batchTableBody" class="divide-y divide-wine-900/40">
+                <!-- Rows injected here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 6: LOW LEVEL SYSTEM DESIGN (LLD)                       -->
+    <!-- ========================================================== -->
+    <div id="tabContent-lld" class="tab-content hidden space-y-8">
+      
+      <!-- Top LLD Header -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <h2 class="text-2xl font-bold font-display text-white">Low Level System Design (LLD)</h2>
+            <span class="text-xs bg-wine-500/20 text-wine-300 border border-wine-500/30 px-2.5 py-0.5 rounded-full font-semibold">IEEE Academic Standard</span>
+          </div>
+          <p class="text-sm text-wine-300/80 mt-1">Conforming precisely to the 8 slides LLD Submission Template (Sections 1 through 7).</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button onclick="runLiveUnitTests()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg transition flex items-center space-x-1.5">
+            <span>⚡ Run Unit Tests Live</span>
+          </button>
+          <a href="/api/export_lld_markdown" download class="px-4 py-2 rounded-xl wine-gradient text-white text-xs font-bold shadow-lg transition flex items-center space-x-1.5">
+            <span>📥 Download Markdown (.md)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Unit Test Live Runner Card -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 border-l-4 border-l-amber-500 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between border-b border-wine-900/60 pb-3">
+          <div class="flex items-center space-x-2">
+            <span class="text-xl">🧪</span>
+            <h3 class="font-bold text-white text-base">Live Unit Test Suite (Part 1 · Section 5, 6, 7)</h3>
+          </div>
+          <span id="testSummaryBadge" class="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+            All 4 Tests Ready
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="unitTestsContainer">
+          <!-- Dynamically populated unit test cards -->
+        </div>
+      </div>
+
+      <!-- Section 1: Introduction -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <h3 class="text-xl font-bold text-white border-b border-wine-900/60 pb-3 flex items-center space-x-2">
+          <span>Part 1 · Section 1: Introduction</span>
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-wine-400">1.1 Scope of the Document</h4>
+            <p class="text-xs text-wine-200/90 leading-relaxed" id="lldScopeText">Loading...</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-wine-400">1.2 Intended Audience</h4>
+            <p class="text-xs text-wine-200/90 leading-relaxed" id="lldAudienceText">Loading...</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-wine-400">1.3 System Overview</h4>
+            <p class="text-xs text-wine-200/90 leading-relaxed" id="lldOverviewText">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Mermaid Architecture Diagram -->
+        <div class="glass-card rounded-2xl p-6 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-wine-400 mb-2">Block Architecture Diagram</h4>
+          <pre class="mermaid text-xs" id="mermaidBlockDiagram">
+graph LR
+    A["User Input / CSV"] --> B["Client Validation"]
+    B --> C["Flask REST API"]
+    C --> D["Data Sanitizer & Imputer"]
+    D --> E["StandardScaler Normalizer"]
+    E --> F["ML Inference (RF / GBDT / MLP)"]
+    F --> G["Sommelier Engine (Aging & Price)"]
+    G --> H["JSON Output & Interactive UI"]
+          </pre>
+        </div>
+      </div>
+
+      <!-- Section 2: Flow & Screens -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <h3 class="text-xl font-bold text-white border-b border-wine-900/60 pb-3">Part 1 · Section 2: Flow and Screens</h3>
+
+        <!-- Sequence Diagram -->
+        <div class="glass-card rounded-2xl p-6 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-wine-400 mb-2">Sequence Diagram: Prediction & Analysis Workflow</h4>
+          <pre class="mermaid text-xs" id="mermaidSequenceDiagram">
+sequenceDiagram
+    autonumber
+    actor User as User / Lab Tech
+    participant UI as Browser UI
+    participant API as Flask API (/api/predict)
+    participant Pre as Preprocessor & Scaler
+    participant Model as Balanced ML Model
+    participant XAI as Sommelier & XAI Engine
+
+    User->>UI: Adjust 11 sliders or upload CSV
+    UI->>UI: Client validation (types, ranges, defaults)
+    UI->>API: POST /api/predict with feature payload
+    API->>API: Server-side validation & range clamping
+    API->>Pre: Transform with StandardScaler
+    Pre->>Model: Predict quality score & class probabilities
+    Model->>XAI: Compute Aging potential & Price valuation
+    XAI-->>API: Consolidated prediction payload
+    API-->>UI: Return JSON {quality, probabilities, aging, price}
+    UI-->>User: Render Quality Badge, Radar Graph & Analysis
+          </pre>
+        </div>
+
+        <!-- 11 Inputs Validation Table -->
+        <div class="space-y-3">
+          <h4 class="font-bold text-white text-sm">Validations, Defaults, and Attributes Table (11 Numeric Inputs)</h4>
+          <div class="overflow-x-auto rounded-2xl border border-wine-900/60">
+            <table class="w-full text-left text-xs text-wine-200">
+              <thead class="bg-wine-950 text-wine-300 font-bold border-b border-wine-800">
+                <tr>
+                  <th class="py-2.5 px-3">Field Name</th>
+                  <th class="py-2.5 px-3">Type</th>
+                  <th class="py-2.5 px-3">Required</th>
+                  <th class="py-2.5 px-3">Unit</th>
+                  <th class="py-2.5 px-3">Allowed Range</th>
+                  <th class="py-2.5 px-3">Default Value</th>
+                </tr>
+              </thead>
+              <tbody id="lldValidationTableBody" class="divide-y divide-wine-900/40">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2 (Second Half): Build Details -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+        <h3 class="text-xl font-bold text-white border-b border-wine-900/60 pb-3">Part 1 · Section 2 (Second Half): Build Details</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Client-Side Validation</h4>
+            <p class="text-xs text-wine-200/90 leading-relaxed" id="lldClientValidationText">Loading...</p>
+          </div>
+          <div class="glass-card rounded-2xl p-5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400">Server-Side Validation</h4>
+            <p class="text-xs text-wine-200/90 leading-relaxed" id="lldServerValidationText">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Component Design Table -->
+        <div class="space-y-3">
+          <h4 class="font-bold text-white text-sm">Component Design (Classes & Signatures)</h4>
+          <div class="overflow-x-auto rounded-2xl border border-wine-900/60">
+            <table class="w-full text-left text-xs text-wine-200">
+              <thead class="bg-wine-950 text-wine-300 font-bold border-b border-wine-800">
+                <tr>
+                  <th class="py-2.5 px-3">Module</th>
+                  <th class="py-2.5 px-3">Role & Responsibility</th>
+                  <th class="py-2.5 px-3 font-mono">Function Signature</th>
+                </tr>
+              </thead>
+              <tbody id="lldComponentsTableBody" class="divide-y divide-wine-900/40">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3 & 4: Data Design & Frameworks -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Data Design -->
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-4">
+          <h3 class="text-lg font-bold text-white border-b border-wine-900/60 pb-3">Part 1 · Section 3: Data Design</h3>
+          <div class="space-y-3 text-xs" id="lldDataDesignContainer">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Other Frameworks -->
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-4">
+          <h3 class="text-lg font-bold text-white border-b border-wine-900/60 pb-3">Part 1 · Section 4: Other Frameworks</h3>
+          <div class="space-y-4 text-xs text-wine-200/90">
+            <div class="glass-card rounded-xl p-4 space-y-1">
+              <strong class="text-wine-300 block">Session Management:</strong>
+              <p id="lldSessionText">Stateless REST API design. Client preferences persist in localStorage.</p>
+            </div>
+            <div class="glass-card rounded-xl p-4 space-y-1">
+              <strong class="text-wine-300 block">Caching Mechanism:</strong>
+              <p id="lldCachingText">Trained models and StandardScaler are cached in server RAM on startup for sub-millisecond inference.</p>
+            </div>
+            <div class="glass-card rounded-xl p-4 space-y-1">
+              <strong class="text-wine-300 block">Non-Applicable:</strong>
+              <p id="lldNotApplyText">User authentication & DB locks not applicable for standalone predictive demo.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="glass-panel border-t border-wine-900/60 py-8 mt-12 text-center text-xs text-wine-400/80">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center space-x-2">
+        <span class="font-display font-bold text-white text-base">VinAI</span>
+        <span>· 2nd Year Engineering AIML Project</span>
+      </div>
+      <div>
+        <span>Dataset: UCI Wine Quality Repository · Cortéz et al.</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <a href="#tabBtn-predictor" onclick="switchTab('predictor')" class="hover:text-white transition">Predictor</a>
+        <a href="#tabBtn-lld" onclick="switchTab('lld')" class="hover:text-white transition">LLD Specs</a>
+        <a href="/api/export_lld_markdown" class="hover:text-white transition">Download .md</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    let datasetMetadata = null;
+    let modelMetrics = null;
+    let xaiFeatures = null;
+    let lldData = null;
+    let charts = {};
+
+    // Initialize on load
+    document.addEventListener("DOMContentLoaded", async () => {
+      mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+      await loadMetadataAndInit();
+      switchTab('predictor');
+      runLiveUnitTests();
+    });
+
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-wine-600', 'text-white', 'shadow-md');
+        btn.classList.add('text-wine-200');
+      });
+
+      const target = document.getElementById(`tabContent-${tabId}`);
+      const btn = document.getElementById(`tabBtn-${tabId}`);
+      if (target) target.classList.remove('hidden');
+      if (btn) {
+        btn.classList.add('bg-wine-600', 'text-white', 'shadow-md');
+        btn.classList.remove('text-wine-200');
+      }
+
+      // Render tab-specific charts on view
+      if (tabId === 'careful-scoring') renderCarefulScoringCharts();
+      if (tabId === 'balancing') renderBalancingCharts();
+      if (tabId === 'xai') renderXAICharts();
+      if (tabId === 'lld') {
+        setTimeout(() => mermaid.run(), 100);
+      }
+    }
+
+    // Load Metadata & Build Form
+    async function loadMetadataAndInit() {
+      try {
+        const [featuresRes, metricsRes, lldRes] = await Promise.all([
+          fetch('/api/features').then(r => r.json()),
+          fetch('/api/metrics').then(r => r.json()),
+          fetch('/api/lld').then(r => r.json())
+        ]);
+
+        if (featuresRes.status === 'success') {
+          datasetMetadata = featuresRes.metadata;
+          xaiFeatures = featuresRes.feature_importances;
+          buildSliders();
+        }
+
+        if (metricsRes.status === 'success') {
+          modelMetrics = metricsRes;
+          renderMetricsTable();
+        }
+
+        if (lldRes.status === 'success') {
+          lldData = lldRes.lld;
+          populateLLDSections();
+        }
+
+        // Initial prediction
+        runPrediction();
+      } catch (err) {
+        console.error("Initialization error:", err);
+      }
+    }
+
+    // Build 11 Chemical Input Sliders
+    function buildSliders() {
+      const container = document.getElementById('inputSlidersContainer');
+      if (!container || !datasetMetadata) return;
+
+      container.innerHTML = '';
+      for (const [key, meta] of Object.entries(datasetMetadata)) {
+        const div = document.createElement('div');
+        div.className = "space-y-1.5 p-3 rounded-2xl bg-wine-950/40 border border-wine-900/40 hover:border-wine-700/60 transition";
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center space-x-1.5">
+              <span class="font-bold text-white capitalize">${key}</span>
+              <span class="text-wine-400 font-mono text-[10px]">(${meta.unit})</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="number" id="num-${key}" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${meta.default}"
+                oninput="syncSlider('${key}', this.value)"
+                class="w-20 px-2 py-0.5 rounded bg-wine-900/80 border border-wine-700 text-white font-mono text-right text-xs focus:outline-none focus:ring-1 focus:ring-wine-500 font-bold">
+              <button onclick="resetSingleInput('${key}', ${meta.default})" title="Reset to default" class="text-wine-400 hover:text-white text-xs">↺</button>
+            </div>
+          </div>
+          <input type="range" id="range-${key}" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${meta.default}"
+            oninput="syncNumber('${key}', this.value)"
+            class="w-full h-1.5 bg-wine-900 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[10px] text-wine-500 font-mono">
+            <span>Min: ${meta.min}</span>
+            <span class="text-wine-300/80 truncate max-w-[200px]" title="${meta.description}">${meta.description}</span>
+            <span>Max: ${meta.max}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    function syncSlider(key, val) {
+      const range = document.getElementById(`range-${key}`);
+      if (range) range.value = val;
+      debouncePredict();
+    }
+
+    function syncNumber(key, val) {
+      const num = document.getElementById(`num-${key}`);
+      if (num) num.value = val;
+      debouncePredict();
+    }
+
+    function resetSingleInput(key, def) {
+      syncSlider(key, def);
+      syncNumber(key, def);
+    }
+
+    function resetInputs() {
+      if (!datasetMetadata) return;
+      for (const [key, meta] of Object.entries(datasetMetadata)) {
+        resetSingleInput(key, meta.default);
+      }
+      runPrediction();
+    }
+
+    // Presets
+    const PRESETS = {
+      reserve: {
+        "fixed acidity": 8.9, "volatile acidity": 0.28, "citric acid": 0.45,
+        "residual sugar": 2.2, "chlorides": 0.065, "free sulfur dioxide": 18.0,
+        "total sulfur dioxide": 38.0, "density": 0.9942, "pH": 3.34,
+        "sulphates": 0.85, "alcohol": 12.8
+      },
+      standard: {
+        "fixed acidity": 7.8, "volatile acidity": 0.65, "citric acid": 0.15,
+        "residual sugar": 2.4, "chlorides": 0.082, "free sulfur dioxide": 12.0,
+        "total sulfur dioxide": 48.0, "density": 0.9968, "pH": 3.32,
+        "sulphates": 0.58, "alcohol": 9.8
+      },
+      flawed: {
+        "fixed acidity": 7.4, "volatile acidity": 1.25, "citric acid": 0.02,
+        "residual sugar": 1.8, "chlorides": 0.115, "free sulfur dioxide": 5.0,
+        "total sulfur dioxide": 18.0, "density": 0.9964, "pH": 3.55,
+        "sulphates": 0.42, "alcohol": 9.2
+      }
+    };
+
+    function loadPreset(name) {
+      const preset = PRESETS[name];
+      if (!preset) return;
+      for (const [k, v] of Object.entries(preset)) {
+        resetSingleInput(k, v);
+      }
+      runPrediction();
+    }
+
+    let predictTimer = null;
+    function debouncePredict() {
+      clearTimeout(predictTimer);
+      predictTimer = setTimeout(runPrediction, 250);
+    }
+
+    // Collect Current 11 Features
+    function getCurrentFeatures() {
+      const features = {};
+      if (!datasetMetadata) return features;
+      for (const key of Object.keys(datasetMetadata)) {
+        const input = document.getElementById(`num-${key}`);
+        features[key] = input ? parseFloat(input.value) : datasetMetadata[key].default;
+      }
+      return features;
+    }
+
+    // Run Real-time Prediction
+    async function runPrediction() {
+      const features = getCurrentFeatures();
+      const modelName = document.getElementById('modelSelect').value;
+      document.getElementById('activeModelLabel').innerText = modelName;
+
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ features, model_name: modelName })
+        }).then(r => r.json());
+
+        if (res.status === 'success') {
+          updatePredictionUI(res.data);
+        }
+      } catch (err) {
+        console.error("Prediction error:", err);
+      }
+    }
+
+    // Update Prediction UI Components
+    function updatePredictionUI(data) {
+      const qNum = document.getElementById('predictedQualityNumber');
+      const qBadge = document.getElementById('qualityBadge');
+      const agingWindow = document.getElementById('agingWindowBadge');
+      const agingScore = document.getElementById('agingScoreNumber');
+      const agingProg = document.getElementById('agingScoreProgress');
+      const agingDesc = document.getElementById('agingDescription');
+      const priceBadge = document.getElementById('priceBadgeDisplay');
+      const priceTier = document.getElementById('priceTierLabel');
+      const priceDesc = document.getElementById('priceDescription');
+
+      qNum.innerText = data.predicted_quality;
+      qBadge.innerText = data.quality_badge;
+
+      // Color Badge
+      qBadge.className = `text-xs font-bold px-3 py-1 rounded-full border ${
+        data.badge_color === 'green' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
+        data.badge_color === 'amber' ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' :
+        data.badge_color === 'red' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
+        'bg-blue-500/20 text-blue-300 border-blue-500/30'
+      }`;
+
+      // Sommelier Aging
+      const ap = data.aging_and_price;
+      agingWindow.innerText = ap.aging_window;
+      agingScore.innerText = `${ap.aging_score}/100`;
+      agingProg.style.width = `${ap.aging_score}%`;
+      agingDesc.innerText = ap.aging_description;
+
+      // Price Valuation
+      priceBadge.innerText = ap.price_badge;
+      priceTier.innerText = ap.price_tier;
+      priceDesc.innerText = ap.price_description;
+
+      // Probabilities bar & chart
+      updateProbabilitiesChart(data.probabilities, data.predicted_quality);
+    }
+
+    // Update Probabilities Chart
+    function updateProbabilitiesChart(probs, predictedQ) {
+      const labels = Object.keys(probs || {});
+      const values = Object.values(probs || {});
+
+      // Highest prob label
+      const maxP = Math.max(...values);
+      document.getElementById('highestProbLabel').innerText = `P(Quality=${predictedQ}): ${(maxP * 100).toFixed(1)}%`;
+
+      // Stacked bar container
+      const barContainer = document.getElementById('probBarContainer');
+      barContainer.innerHTML = '';
+      const colors = ['#f43f5e', '#fb923c', '#38bdf8', '#818cf8', '#34d399', '#f59e0b'];
+      labels.forEach((l, i) => {
+        const seg = document.createElement('div');
+        seg.style.width = `${(probs[l] * 100)}%`;
+        seg.style.backgroundColor = colors[i % colors.length];
+        seg.title = `Score ${l}: ${(probs[l] * 100).toFixed(1)}%`;
+        barContainer.appendChild(seg);
+      });
+
+      // Chart.js bar
+      const ctx = document.getElementById('qualityProbChart').getContext('2d');
+      if (charts.probChart) charts.probChart.destroy();
+
+      charts.probChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.map(l => `Score ${l}`),
+          datasets: [{
+            data: values.map(v => (v * 100).toFixed(1)),
+            backgroundColor: labels.map(l => parseInt(l) === predictedQ ? '#d74e74' : 'rgba(215, 78, 116, 0.25)'),
+            borderColor: '#d74e74',
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { color: '#a17182', font: { size: 10 } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' }
+            },
+            x: {
+              ticks: { color: '#f3e8ee', font: { size: 10 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Render Tab 2: Careful Scoring & Models
+    function renderMetricsTable() {
+      const tbody = document.getElementById('modelsMetricsTableBody');
+      if (!tbody || !modelMetrics) return;
+
+      tbody.innerHTML = '';
+      const balanced = modelMetrics.metrics.balanced_models || {};
+
+      for (const [name, m] of Object.entries(balanced)) {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-wine-950/60 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-white flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full ${name.includes('Random') ? 'bg-wine-400' : name.includes('Gradient') ? 'bg-amber-400' : 'bg-blue-400'}"></span>
+            <span>${name}</span>
+          </td>
+          <td class="py-3 px-4 font-mono font-bold">${(m.accuracy * 100).toFixed(1)}%</td>
+          <td class="py-3 px-4 font-mono font-extrabold text-emerald-400 text-base">${m.macro_f1.toFixed(4)}</td>
+          <td class="py-3 px-4 font-mono">${m.weighted_f1.toFixed(4)}</td>
+          <td class="py-3 px-4 font-mono font-bold text-amber-300">${m.mae.toFixed(3)}</td>
+          <td class="py-3 px-4 font-mono">${m.macro_precision.toFixed(4)}</td>
+          <td class="py-3 px-4 font-mono">${m.macro_recall.toFixed(4)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderCarefulScoringCharts() {
+      renderConfusionMatrix();
+      renderRadarChart();
+    }
+
+    function renderConfusionMatrix() {
+      const container = document.getElementById('confusionMatrixContainer');
+      const selModel = document.getElementById('cmModelSelect').value;
+      if (!container || !modelMetrics) return;
+
+      const modelData = modelMetrics.metrics.balanced_models[selModel];
+      if (!modelData) return;
+
+      const cm = modelData.confusion_matrix;
+      const labels = modelData.labels;
+
+      let html = `<table class="border-collapse text-xs mx-auto">
+        <thead>
+          <tr>
+            <th class="p-2 text-wine-400">True \\ Pred</th>
+            ${labels.map(l => `<th class="p-2 font-bold text-white text-center">Score ${l}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>`;
+
+      cm.forEach((row, i) => {
+        const rowSum = row.reduce((a, b) => a + b, 0) || 1;
+        html += `<tr><td class="p-2 font-bold text-white">Score ${labels[i]}</td>`;
+        row.forEach((cell, j) => {
+          const ratio = cell / rowSum;
+          const isDiag = (i === j);
+          const bg = isDiag
+            ? `rgba(215, 78, 116, ${Math.max(0.2, ratio)})`
+            : cell > 0 ? `rgba(255, 255, 255, ${Math.min(0.25, ratio * 0.5)})` : 'transparent';
+          html += `<td class="p-2.5 text-center font-mono border border-wine-900/60 font-bold" style="background-color: ${bg}">
+            <span class="${isDiag ? 'text-white' : 'text-wine-300'}">${cell}</span>
+          </td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    function renderRadarChart() {
+      const ctx = document.getElementById('radarCompareChart').getContext('2d');
+      if (charts.radarChart) charts.radarChart.destroy();
+      if (!modelMetrics) return;
+
+      const models = modelMetrics.metrics.balanced_models;
+      const datasets = [];
+      const colors = {
+        "Random Forest": { stroke: '#d74e74', fill: 'rgba(215, 78, 116, 0.2)' },
+        "Gradient Boosting": { stroke: '#f59e0b', fill: 'rgba(245, 158, 11, 0.2)' },
+        "Neural Network": { stroke: '#38bdf8', fill: 'rgba(56, 189, 248, 0.2)' }
+      };
+
+      for (const [name, m] of Object.entries(models)) {
+        datasets.push({
+          label: name,
+          data: [
+            m.accuracy * 100,
+            m.macro_f1 * 100,
+            m.weighted_f1 * 100,
+            (1 - m.mae) * 100,
+            m.macro_recall * 100
+          ],
+          borderColor: colors[name]?.stroke || '#fff',
+          backgroundColor: colors[name]?.fill || 'transparent',
+          borderWidth: 2
+        });
+      }
+
+      charts.radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['Accuracy', 'Macro F1', 'Weighted F1', '1 - MAE (Fit)', 'Macro Recall'],
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#f3e8ee', font: { size: 10 } } }
+          },
+          scales: {
+            r: {
+              grid: { color: 'rgba(255, 255, 255, 0.08)' },
+              ticks: { display: false, max: 100 },
+              pointLabels: { color: '#f3e8ee', font: { size: 10, weight: 'bold' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Render Tab 3: Sample Balancing
+    function renderBalancingCharts() {
+      if (!modelMetrics) return;
+      const bInfo = modelMetrics.balancing_info;
+
+      // Raw Chart
+      const rawCtx = document.getElementById('rawDistChart').getContext('2d');
+      if (charts.rawChart) charts.rawChart.destroy();
+      charts.rawChart = new Chart(rawCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(bInfo.original_distribution).map(k => `Score ${k}`),
+          datasets: [{
+            label: 'Samples',
+            data: Object.values(bInfo.original_distribution),
+            backgroundColor: '#e11d48',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { color: '#a17182' }, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+            x: { ticks: { color: '#f3e8ee' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // Balanced Chart
+      const balCtx = document.getElementById('balancedDistChart').getContext('2d');
+      if (charts.balChart) charts.balChart.destroy();
+      charts.balChart = new Chart(balCtx, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(bInfo.balanced_distribution).map(k => `Score ${k}`),
+          datasets: [{
+            label: 'Samples',
+            data: Object.values(bInfo.balanced_distribution),
+            backgroundColor: '#10b981',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { color: '#a17182' }, grid: { color: 'rgba(255, 255, 255, 0.05)' } },
+            x: { ticks: { color: '#f3e8ee' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Render Tab 4: Explainable AI
+    function renderXAICharts() {
+      if (!xaiFeatures) return;
+
+      const ctx = document.getElementById('featureImportanceChart').getContext('2d');
+      if (charts.featChart) charts.featChart.destroy();
+
+      const labels = xaiFeatures.map(f => f.feature);
+      const permVals = xaiFeatures.map(f => f.permutation_importance);
+      const rfVals = xaiFeatures.map(f => f.rf_importance);
+      const gbVals = xaiFeatures.map(f => f.gb_importance);
+
+      charts.featChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Permutation Importance (External XAI)',
+              data: permVals,
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Random Forest Gini',
+              data: rfVals,
+              backgroundColor: '#d74e74',
+              borderRadius: 6
+            },
+            {
+              label: 'Gradient Boosting Gain',
+              data: gbVals,
+              backgroundColor: '#f59e0b',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { color: '#f3e8ee', font: { size: 11, weight: 'bold' } } }
+          },
+          scales: {
+            y: {
+              ticks: { color: '#a17182' },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' }
+            },
+            x: {
+              ticks: { color: '#f3e8ee', autoSkip: false, maxRotation: 45 },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // Populate Table
+      const tbody = document.getElementById('featuresTableBody');
+      tbody.innerHTML = '';
+      xaiFeatures.forEach((f, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-wine-950/60 transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-bold text-white">#${idx + 1}</td>
+          <td class="py-2.5 px-4 font-bold text-white capitalize">${f.feature}</td>
+          <td class="py-2.5 px-4 text-wine-400 font-mono">${f.unit}</td>
+          <td class="py-2.5 px-4 font-mono font-bold text-emerald-400">${f.permutation_importance.toFixed(4)}</td>
+          <td class="py-2.5 px-4 font-mono">${f.rf_importance.toFixed(4)}</td>
+          <td class="py-2.5 px-4 font-mono">${f.gb_importance.toFixed(4)}</td>
+          <td class="py-2.5 px-4 text-wine-300/80">${f.description}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Tab 5: Batch Upload & Predict
+    let uploadedFile = null;
+    let batchResults = [];
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) {
+        uploadedFile = file;
+        document.getElementById('selectedFileName').innerText = `Selected: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+      }
+    }
+
+    async function uploadAndPredictBatch() {
+      if (!uploadedFile) {
+        alert("Please select a .csv file first.");
+        return;
+      }
+
+      const btn = document.getElementById('btnUploadBatch');
+      btn.disabled = true;
+      btn.innerText = "Analyzing Batch...";
+
+      const formData = new FormData();
+      formData.append('file', uploadedFile);
+      formData.append('model_name', document.getElementById('batchModelSelect').value);
+
+      try {
+        const res = await fetch('/api/predict_batch', {
+          method: 'POST',
+          body: formData
+        }).then(r => r.json());
+
+        if (res.status === 'success') {
+          batchResults = res.results;
+          document.getElementById('batchResultsSection').classList.remove('hidden');
+          document.getElementById('batchSummaryStats').innerText = `Processed ${res.total_rows} rows using ${res.model_used}. Scores: ${JSON.stringify(res.score_distribution)}`;
+
+          const tbody = document.getElementById('batchTableBody');
+          tbody.innerHTML = '';
+          res.results.slice(0, 50).forEach(r => {
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-wine-950/60";
+            tr.innerHTML = `
+              <td class="py-2 px-3 font-mono">${r.row_index}</td>
+              <td class="py-2 px-3 font-bold text-white font-mono text-center">${r.predicted_quality}</td>
+              <td class="py-2 px-3">${r.quality_badge}</td>
+              <td class="py-2 px-3 font-mono text-amber-300">${r.aging_window}</td>
+              <td class="py-2 px-3 font-mono text-emerald-400">${r.price_badge}</td>
+              <td class="py-2 px-3 font-mono">${r.alcohol}</td>
+              <td class="py-2 px-3 font-mono">${r['volatile acidity']}</td>
+              <td class="py-2 px-3 font-mono">${r.sulphates}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+        } else {
+          alert(`Error: ${res.message}`);
+        }
+      } catch (err) {
+        alert(`Upload error: ${err}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "⚡ Run Batch Analysis";
+      }
+    }
+
+    function downloadSampleCSV() {
+      const headers = Object.keys(datasetMetadata);
+      const row1 = headers.map(k => datasetMetadata[k].default).join(',');
+      const csv = `${headers.join(',')}\n${row1}\n`;
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = "sample_wine_input.csv";
+      a.click();
+    }
+
+    function exportBatchCSV() {
+      if (!batchResults.length) return;
+      const keys = Object.keys(batchResults[0]);
+      let csv = keys.join(',') + '\n';
+      batchResults.forEach(r => {
+        csv += keys.map(k => `"${r[k]}"`).join(',') + '\n';
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = "wine_quality_predictions.csv";
+      a.click();
+    }
+
+    // Tab 6: LLD Sections Population
+    function populateLLDSections() {
+      if (!lldData) return;
+
+      const s1 = lldData.section_1_introduction;
+      document.getElementById('lldScopeText').innerText = s1.scope_of_document;
+      document.getElementById('lldAudienceText').innerText = s1.intended_audience;
+      document.getElementById('lldOverviewText').innerText = s1.system_overview.paragraph;
+
+      // Validation Table
+      const s2 = lldData.section_2_flow_and_screens;
+      const vBody = document.getElementById('lldValidationTableBody');
+      vBody.innerHTML = '';
+      s2.validation_attributes_table.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-mono font-bold text-white">${a.field}</td>
+          <td class="py-2 px-3">${a.type}</td>
+          <td class="py-2 px-3">${a.required ? 'Yes' : 'No'}</td>
+          <td class="py-2 px-3 font-mono text-wine-400">${a.unit}</td>
+          <td class="py-2 px-3 font-mono">${a.allowed_range}</td>
+          <td class="py-2 px-3 font-mono font-bold text-emerald-400">${a.default_value}</td>
+        `;
+        vBody.appendChild(tr);
+      });
+
+      // Build Details
+      const s2_2 = lldData.section_2_second_half_build_details;
+      document.getElementById('lldClientValidationText').innerText = s2_2.client_side_validation;
+      document.getElementById('lldServerValidationText').innerText = s2_2.server_side_validation;
+
+      const cBody = document.getElementById('lldComponentsTableBody');
+      cBody.innerHTML = '';
+      s2_2.components_design.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-mono font-bold text-white">${c.module}</td>
+          <td class="py-2 px-3">${c.job}</td>
+          <td class="py-2 px-3 font-mono text-wine-400 text-[11px]">${c.signature}</td>
+        `;
+        cBody.appendChild(tr);
+      });
+
+      // Data Design
+      const s3 = lldData.section_3_data_design;
+      const ddContainer = document.getElementById('lldDataDesignContainer');
+      ddContainer.innerHTML = '';
+      s3.key_schemas.forEach(s => {
+        const d = document.createElement('div');
+        d.className = "glass-card rounded-xl p-3";
+        d.innerHTML = `<span class="font-bold text-white font-mono block">${s.table}</span>
+          <span class="text-wine-400 block">${s.key_columns}</span>
+          <span class="text-[10px] text-wine-500 font-medium">Access: ${s.who_can_write}</span>`;
+        ddContainer.appendChild(d);
+      });
+      const designNote = document.createElement('p');
+      designNote.className = "text-wine-300/80 pt-2 border-t border-wine-900/60";
+      designNote.innerText = s3.design_considerations;
+      ddContainer.appendChild(designNote);
+
+      // Frameworks
+      const s4 = lldData.section_4_other_frameworks;
+      document.getElementById('lldSessionText').innerText = s4.session_management;
+      document.getElementById('lldCachingText').innerText = s4.caching;
+      document.getElementById('lldNotApplyText').innerText = s4.if_it_does_not_apply;
+    }
+
+    // Live Unit Tests Runner
+    async function runLiveUnitTests() {
+      try {
+        const res = await fetch('/api/run_unit_tests', { method: 'POST' }).then(r => r.json());
+        if (res.status === 'success') {
+          const container = document.getElementById('unitTestsContainer');
+          const badge = document.getElementById('testSummaryBadge');
+          badge.innerText = res.summary;
+          badge.className = `text-xs px-3 py-1 rounded-full font-bold ${res.all_passed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`;
+
+          container.innerHTML = '';
+          res.tests.forEach(t => {
+            const card = document.createElement('div');
+            card.className = "glass-card rounded-2xl p-4 border border-wine-800/40 space-y-1.5";
+            card.innerHTML = `
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="font-mono font-bold text-white text-xs">${t.test_id}</span>
+                  <span class="font-mono text-wine-400 text-xs">(${t.function})</span>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded font-bold ${t.status === 'PASSED' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}">${t.status}</span>
+              </div>
+              <p class="text-xs text-wine-300 font-medium">${t.description}</p>
+              <p class="text-[11px] text-wine-400 font-mono">${t.details}</p>
+            `;
+            container.appendChild(card);
+          });
+        }
+      } catch (err) {
+        console.error("Test runner error:", err);
+      }
+    }
+  </script>
+</body>
+</html>

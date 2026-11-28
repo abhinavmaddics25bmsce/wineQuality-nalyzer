@@ -1,0 +1,674 @@
+{
+  "classes": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "metrics": {
+    "raw_models": {
+      "Random Forest": {
+        "accuracy": 0.7074,
+        "macro_f1": 0.3411,
+        "weighted_f1": 0.6839,
+        "macro_precision": 0.361,
+        "macro_recall": 0.3369,
+        "mae": 0.3406,
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            83,
+            13,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            23,
+            66,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            13,
+            13,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            0,
+            0
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (70.7%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.3411) and MAE (0.341) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      },
+      "Gradient Boosting": {
+        "accuracy": 0.6594,
+        "macro_f1": 0.3211,
+        "weighted_f1": 0.6393,
+        "macro_precision": 0.3268,
+        "macro_recall": 0.3212,
+        "mae": 0.393,
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            80,
+            15,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            28,
+            57,
+            7,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            11,
+            14,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            0,
+            0
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (65.9%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.3211) and MAE (0.393) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      },
+      "Neural Network": {
+        "accuracy": 0.6288,
+        "macro_f1": 0.2627,
+        "weighted_f1": 0.5932,
+        "macro_precision": 0.2799,
+        "macro_recall": 0.2694,
+        "mae": 0.4192,
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            77,
+            19,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            24,
+            63,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            22,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            0,
+            0
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (62.9%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.2627) and MAE (0.419) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      }
+    },
+    "balanced_models": {
+      "Random Forest": {
+        "accuracy": 0.6463,
+        "macro_f1": 0.3671,
+        "weighted_f1": 0.6339,
+        "macro_precision": 0.3712,
+        "macro_recall": 0.366,
+        "mae": 0.4017,
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            75,
+            17,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            26,
+            59,
+            7,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            12,
+            13,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            1
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (64.6%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.3671) and MAE (0.402) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      },
+      "Gradient Boosting": {
+        "accuracy": 0.6507,
+        "macro_f1": 0.3172,
+        "weighted_f1": 0.6377,
+        "macro_precision": 0.3257,
+        "macro_recall": 0.314,
+        "mae": 0.4192,
+        "confusion_matrix": [
+          [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            76,
+            18,
+            2,
+            0
+          ],
+          [
+            2,
+            0,
+            24,
+            60,
+            5,
+            1
+          ],
+          [
+            0,
+            0,
+            3,
+            12,
+            13,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            1,
+            0
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (65.1%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.3172) and MAE (0.419) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      },
+      "Neural Network": {
+        "accuracy": 0.5502,
+        "macro_f1": 0.3202,
+        "weighted_f1": 0.5753,
+        "macro_precision": 0.3164,
+        "macro_recall": 0.3673,
+        "mae": 0.5546,
+        "confusion_matrix": [
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            2,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            10,
+            64,
+            18,
+            4,
+            1
+          ],
+          [
+            1,
+            6,
+            19,
+            47,
+            16,
+            3
+          ],
+          [
+            0,
+            1,
+            2,
+            7,
+            12,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            1
+          ]
+        ],
+        "labels": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "careful_explanation": "Accuracy (55.0%) is deceptive because 82% of all samples are quality 5 or 6. The Macro F1 score (0.3202) and MAE (0.555) reveal how accurately the model handles fine distinctions and extreme minority vintages (scores 3, 4, 7, 8)."
+      }
+    }
+  },
+  "balancing_info": {
+    "original_distribution": {
+      "3": 5,
+      "4": 26,
+      "5": 386,
+      "6": 370,
+      "7": 114,
+      "8": 13
+    },
+    "balanced_distribution": {
+      "3": 306,
+      "4": 306,
+      "5": 386,
+      "6": 370,
+      "7": 306,
+      "8": 306
+    },
+    "total_raw": 914,
+    "total_balanced": 1980,
+    "insight": "Wine dataset is heavily biased towards scores 5 and 6 (~82%). Minority classes 3, 4, 7 and 8 suffer extreme false negatives without sample balancing."
+  },
+  "feature_importances": [
+    {
+      "feature": "alcohol",
+      "unit": "% by volume",
+      "rf_importance": 0.1486,
+      "gb_importance": 0.1714,
+      "permutation_importance": 0.0856,
+      "description": "Percentage alcohol content; directly correlates with perceived body, warmth & quality.",
+      "default": 10.4,
+      "range": [
+        8.0,
+        15.0
+      ]
+    },
+    {
+      "feature": "sulphates",
+      "unit": "g(potassium sulphate)/dm\u00b3",
+      "rf_importance": 0.1262,
+      "gb_importance": 0.1443,
+      "permutation_importance": 0.0645,
+      "description": "Mineral salts acting as antimicrobial agent and antioxidant; preserves freshness.",
+      "default": 0.65,
+      "range": [
+        0.3,
+        2.0
+      ]
+    },
+    {
+      "feature": "volatile acidity",
+      "unit": "g(acetic acid)/dm\u00b3",
+      "rf_importance": 0.1173,
+      "gb_importance": 0.1337,
+      "permutation_importance": 0.0111,
+      "description": "Gaseous vinegar acid; high values cause sour, unpleasant smell and spoilage.",
+      "default": 0.52,
+      "range": [
+        0.1,
+        1.6
+      ]
+    },
+    {
+      "feature": "chlorides",
+      "unit": "g(sodium chloride)/dm\u00b3",
+      "rf_importance": 0.1,
+      "gb_importance": 0.1235,
+      "permutation_importance": 0.0049,
+      "description": "Amount of mineral salt; excessive chlorides lead to harsh salinity.",
+      "default": 0.08,
+      "range": [
+        0.01,
+        0.65
+      ]
+    },
+    {
+      "feature": "residual sugar",
+      "unit": "g/dm\u00b3",
+      "rf_importance": 0.0565,
+      "gb_importance": 0.0455,
+      "permutation_importance": 0.0004,
+      "description": "Natural grape sugar remaining after fermentation finishes; provides body & sweetness.",
+      "default": 2.5,
+      "range": [
+        0.5,
+        16.0
+      ]
+    },
+    {
+      "feature": "total sulfur dioxide",
+      "unit": "mg/dm\u00b3",
+      "rf_importance": 0.1012,
+      "gb_importance": 0.0956,
+      "permutation_importance": -0.0012,
+      "description": "Total SO2 present; too high can mask aromas and cause pungent chemical notes.",
+      "default": 46.0,
+      "range": [
+        6.0,
+        300.0
+      ]
+    },
+    {
+      "feature": "density",
+      "unit": "g/cm\u00b3",
+      "rf_importance": 0.0645,
+      "gb_importance": 0.0488,
+      "permutation_importance": -0.0034,
+      "description": "Density relative to water; influenced by alcohol content and residual sugar.",
+      "default": 0.9967,
+      "range": [
+        0.99,
+        1.004
+      ]
+    },
+    {
+      "feature": "citric acid",
+      "unit": "g/dm\u00b3",
+      "rf_importance": 0.0714,
+      "gb_importance": 0.0517,
+      "permutation_importance": -0.0101,
+      "description": "Found in small quantities; adds 'crispness', floral brightness, and citrus notes.",
+      "default": 0.27,
+      "range": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "feature": "fixed acidity",
+      "unit": "g(tartaric acid)/dm\u00b3",
+      "rf_importance": 0.0665,
+      "gb_importance": 0.0685,
+      "permutation_importance": -0.0103,
+      "description": "Primary natural acids providing wine freshness, structure and aging longevity.",
+      "default": 8.3,
+      "range": [
+        4.0,
+        16.0
+      ]
+    },
+    {
+      "feature": "free sulfur dioxide",
+      "unit": "mg/dm\u00b3",
+      "rf_importance": 0.0737,
+      "gb_importance": 0.0516,
+      "permutation_importance": -0.0133,
+      "description": "Active unbound SO2 protecting wine from microbial growth and rapid oxidation.",
+      "default": 14.0,
+      "range": [
+        1.0,
+        75.0
+      ]
+    },
+    {
+      "feature": "pH",
+      "unit": "pH scale (0-14)",
+      "rf_importance": 0.0743,
+      "gb_importance": 0.0654,
+      "permutation_importance": -0.0142,
+      "description": "Acidity balance; optimal red wine pH is 3.3-3.6 for microbial stability & aging.",
+      "default": 3.31,
+      "range": [
+        2.7,
+        4.1
+      ]
+    }
+  ],
+  "feature_metadata": {
+    "fixed acidity": {
+      "unit": "g(tartaric acid)/dm\u00b3",
+      "min": 4.0,
+      "max": 16.0,
+      "default": 8.3,
+      "step": 0.1,
+      "description": "Primary natural acids providing wine freshness, structure and aging longevity."
+    },
+    "volatile acidity": {
+      "unit": "g(acetic acid)/dm\u00b3",
+      "min": 0.1,
+      "max": 1.6,
+      "default": 0.52,
+      "step": 0.01,
+      "description": "Gaseous vinegar acid; high values cause sour, unpleasant smell and spoilage."
+    },
+    "citric acid": {
+      "unit": "g/dm\u00b3",
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.27,
+      "step": 0.01,
+      "description": "Found in small quantities; adds 'crispness', floral brightness, and citrus notes."
+    },
+    "residual sugar": {
+      "unit": "g/dm\u00b3",
+      "min": 0.5,
+      "max": 16.0,
+      "default": 2.5,
+      "step": 0.1,
+      "description": "Natural grape sugar remaining after fermentation finishes; provides body & sweetness."
+    },
+    "chlorides": {
+      "unit": "g(sodium chloride)/dm\u00b3",
+      "min": 0.01,
+      "max": 0.65,
+      "default": 0.08,
+      "step": 0.001,
+      "description": "Amount of mineral salt; excessive chlorides lead to harsh salinity."
+    },
+    "free sulfur dioxide": {
+      "unit": "mg/dm\u00b3",
+      "min": 1.0,
+      "max": 75.0,
+      "default": 14.0,
+      "step": 1.0,
+      "description": "Active unbound SO2 protecting wine from microbial growth and rapid oxidation."
+    },
+    "total sulfur dioxide": {
+      "unit": "mg/dm\u00b3",
+      "min": 6.0,
+      "max": 300.0,
+      "default": 46.0,
+      "step": 1.0,
+      "description": "Total SO2 present; too high can mask aromas and cause pungent chemical notes."
+    },
+    "density": {
+      "unit": "g/cm\u00b3",
+      "min": 0.99,
+      "max": 1.004,
+      "default": 0.9967,
+      "step": 0.0001,
+      "description": "Density relative to water; influenced by alcohol content and residual sugar."
+    },
+    "pH": {
+      "unit": "pH scale (0-14)",
+      "min": 2.7,
+      "max": 4.1,
+      "default": 3.31,
+      "step": 0.01,
+      "description": "Acidity balance; optimal red wine pH is 3.3-3.6 for microbial stability & aging."
+    },
+    "sulphates": {
+      "unit": "g(potassium sulphate)/dm\u00b3",
+      "min": 0.3,
+      "max": 2.0,
+      "default": 0.65,
+      "step": 0.01,
+      "description": "Mineral salts acting as antimicrobial agent and antioxidant; preserves freshness."
+    },
+    "alcohol": {
+      "unit": "% by volume",
+      "min": 8.0,
+      "max": 15.0,
+      "default": 10.4,
+      "step": 0.1,
+      "description": "Percentage alcohol content; directly correlates with perceived body, warmth & quality."
+    }
+  }
+}
