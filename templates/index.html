@@ -96,7 +96,6 @@
         <div>
           <div class="flex items-center space-x-2">
             <h1 class="text-2xl font-bold font-display tracking-wide text-white">VinAI</h1>
-            <span class="text-xs px-2.5 py-0.5 rounded-full bg-wine-500/20 text-wine-300 border border-wine-500/30 font-semibold tracking-wider uppercase">AIML Project</span>
           </div>
           <p class="text-xs text-wine-300/80">Wine Quality, Cellar Aging & Market Price Intelligence</p>
         </div>
@@ -153,7 +152,7 @@
         <div>
           <h2 class="text-xl font-bold text-white flex items-center space-x-2">
             <span>Sensory Quality & Valuation Estimator</span>
-            <span class="text-xs bg-wine-500/20 text-wine-300 border border-wine-500/30 px-2 py-0.5 rounded-full font-normal">11 Physico-Chemical Inputs</span>
+            <span class="text-xs bg-wine-500/20 text-wine-300 border border-wine-500/30 px-2 py-0.5 rounded-full font-normal">11 Chemical Properties + Age</span>
           </h2>
           <p class="text-sm text-wine-300/70 mt-1">Adjust chemical measurements to predict sensory quality (3–8), cellar aging life, and market price valuation.</p>
         </div>
@@ -813,7 +812,6 @@ sequenceDiagram
     <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="flex items-center space-x-2">
         <span class="font-display font-bold text-white text-base">VinAI</span>
-        <span>· 2nd Year Engineering AIML Project</span>
       </div>
       <div>
         <span>Dataset: UCI Wine Quality Repository · Cortéz et al.</span>
@@ -965,19 +963,19 @@ sequenceDiagram
         "fixed acidity": 8.9, "volatile acidity": 0.28, "citric acid": 0.45,
         "residual sugar": 2.2, "chlorides": 0.065, "free sulfur dioxide": 18.0,
         "total sulfur dioxide": 38.0, "density": 0.9942, "pH": 3.34,
-        "sulphates": 0.85, "alcohol": 12.8
+        "sulphates": 0.85, "alcohol": 12.8, "age": 100
       },
       standard: {
         "fixed acidity": 7.8, "volatile acidity": 0.65, "citric acid": 0.15,
         "residual sugar": 2.4, "chlorides": 0.082, "free sulfur dioxide": 12.0,
         "total sulfur dioxide": 48.0, "density": 0.9968, "pH": 3.32,
-        "sulphates": 0.58, "alcohol": 9.8
+        "sulphates": 0.58, "alcohol": 9.8, "age": 50
       },
       flawed: {
         "fixed acidity": 7.4, "volatile acidity": 1.25, "citric acid": 0.02,
         "residual sugar": 1.8, "chlorides": 0.115, "free sulfur dioxide": 5.0,
         "total sulfur dioxide": 18.0, "density": 0.9964, "pH": 3.55,
-        "sulphates": 0.42, "alcohol": 9.2
+        "sulphates": 0.42, "alcohol": 9.2, "age": 15
       }
     };
 
