@@ -1,50 +1,38 @@
 """
 Wine Quality Analyzer - Flask Web Application & REST API
-Provides endpoints for:
-1. Model predictions (Neural Network, Random Forest, Gradient Boosting)
-2. Careful evaluation metrics (Macro F1, MAE, Confusion Matrix)
-3. Sample balancing statistics (Imbalanced vs Balanced)
-4. Explainable AI (Permutation Importance vs Tree Importance)
-5. Wine Aging Potential & Market Price tier estimation
-6. Batch CSV prediction & file validation
-7. Interactive LLD (Low Level Design) document viewer & test runner
 """
 
 import os
-import io
 import json
 import traceback
 import pandas as pd
-from flask import Flask, request, jsonify, render_template, send_file, Response
+from flask import Flask, request, jsonify, render_template, Response
 from ml_pipeline import (
-    ModelPipeline, DataLoader, FEATURES_LIST, FEATURE_METADATA,
+    ModelPipeline, DataLoader, FEATURES_LIST, CHEMICAL_FEATURES, FEATURE_METADATA,
     MODELS_DIR, DATA_PATH, WineSommelierEstimator
 )
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.config['JSON_SORT_KEYS'] = False
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024 # 16 MB max
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB max
 
-# Initialize pipeline with caching in memory (as described in LLD Part 1 Section 4)
 pipeline = ModelPipeline()
 pipeline._load_saved_models()
 
-# Load summary metadata
 SUMMARY_PATH = os.path.join(MODELS_DIR, "pipeline_summary.json")
 pipeline_summary = {}
 if os.path.exists(SUMMARY_PATH):
     with open(SUMMARY_PATH, "r", encoding="utf-8") as f:
         pipeline_summary = json.load(f)
 
-# Cache dataset summary stats in memory
 df_cached = DataLoader.load_data(DATA_PATH)
 dataset_stats = {
     "total_rows": int(len(df_cached)),
-    "columns": FEATURES_LIST + ["quality"],
+    "columns": CHEMICAL_FEATURES + ["quality"],
     "quality_distribution": {int(k): int(v) for k, v in df_cached["quality"].value_counts().sort_index().items()},
     "features_summary": {}
 }
-for col in FEATURES_LIST:
+for col in CHEMICAL_FEATURES:
     dataset_stats["features_summary"][col] = {
         "mean": round(float(df_cached[col].mean()), 4),
         "std": round(float(df_cached[col].std()), 4),
@@ -56,30 +44,26 @@ for col in FEATURES_LIST:
         "description": FEATURE_METADATA[col]["description"]
     }
 
-
-# ==========================================================
-# LLD SPECIFICATION DATA STRUCTURE (Part 1 Sections 1 to 7)
-# ==========================================================
 LLD_DOCUMENT = {
     "title": "Wine Quality Analyzer - Low Level System Design (LLD)",
     "academic_metadata": {
-        "course": "Artificial Intelligence & Machine Learning (AIML)",
-        "level": "2nd Year Engineering Project",
+        "course": "Artificial Intelligence & Machine Learning",
+        "level": "Engineering Project",
         "domain": "Tabular Machine Learning & Predictive Analytics",
         "dataset_source": "UCI Machine Learning Repository / Cortéz et al. (Wine Quality Dataset)"
     },
     "section_1_introduction": {
-        "scope_of_document": "Covers data ingestion, schema validation, class balancing, model training (Random Forest, Gradient Boosting, Neural Network), careful multi-metric evaluation (Macro F1, MAE), Explainable AI (Permutation Importance), Sommelier Aging & Market Price heuristics, and prediction interfaces. Does not cover distributed multi-node cloud orchestration.",
-        "intended_audience": "Developers on the team, the faculty guide, academic evaluators, and peer engineering students. Basic Python, scikit-learn, and Web fundamentals assumed.",
+        "scope_of_document": "Covers data ingestion, schema validation, class balancing, model training (Random Forest, Gradient Boosting, Neural Network), careful multi-metric evaluation (Macro F1, MAE), Explainable AI (Permutation Importance), Sommelier Aging & Base-Price Valuation heuristics (11 chemical properties + wine age), and prediction interfaces.",
+        "intended_audience": "Developers on the team, faculty evaluators, and engineering peers. Basic Python, scikit-learn, and Web fundamentals assumed.",
         "system_overview": {
-            "paragraph": "A wine quality analyzer where a user or lab technician inputs 11 physico-chemical measurements (acidity, pH, sulphates, alcohol) or uploads a CSV file. The system validates inputs against chemical limits, feeds them into balanced ensemble and neural network models, and generates the predicted sensory quality score (3-8), confidence probabilities, estimated cellar aging lifespan, and market price valuation.",
+            "paragraph": "A wine quality analyzer where a user inputs 11 physico-chemical measurements plus wine age (years) or uploads a CSV file. The system validates inputs against chemical limits, predicts sensory quality (3-8) using balanced ML models, and calculates market price from a base price adjusted by all 11 chemical properties and wine age.",
             "block_diagram_mermaid": """graph LR
     A["User Input / CSV"] --> B["Client Validation"]
     B --> C["Flask REST API"]
     C --> D["Data Sanitizer & Imputer"]
     D --> E["StandardScaler Normalizer"]
     E --> F["ML Inference (RF / GBDT / MLP)"]
-    F --> G["Sommelier Engine (Aging & Price)"]
+    F --> G["Sommelier Engine (11 Props + Age + Base Price)"]
     G --> H["JSON Output & Interactive UI"]"""
         }
     },
@@ -93,23 +77,23 @@ LLD_DOCUMENT = {
     participant Model as Balanced ML Model
     participant XAI as Sommelier & XAI Engine
 
-    User->>UI: Adjust 11 sliders or upload CSV
+    User->>UI: Adjust 11 chemical sliders + Wine Age or upload CSV
     UI->>UI: Client validation (types, ranges, defaults)
     UI->>API: POST /api/predict with feature payload
     API->>API: Server-side validation & range clamping
-    API->>Pre: Transform with StandardScaler
+    API->>Pre: Transform 11 chemical features with StandardScaler
     Pre->>Model: Predict quality score & class probabilities
-    Model->>XAI: Compute Aging potential & Price valuation
+    Model->>XAI: Compute Price from Base Price + 11 Properties + Age
     XAI-->>API: Consolidated prediction payload
     API-->>UI: Return JSON {quality, probabilities, aging, price}
-    UI-->>User: Render Quality Badge, Radar Graph & Analysis""",
+    UI-->>User: Render Quality Badge, Graphs & Price Analysis""",
         "navigation_flow": [
-            {"screen": "1. Live Wine Analyzer", "purpose": "Single-sample prediction with 11 sliders, model selector, aging potential & price tier."},
+            {"screen": "1. Live Wine Analyzer", "purpose": "Single-sample prediction with 11 chemical sliders + wine age, model selector, aging potential & price estimation."},
             {"screen": "2. Careful Scoring & Models", "purpose": "Comparative performance table (RF, GBDT, MLP) showing Accuracy, Macro F1, MAE, and Confusion Matrix."},
             {"screen": "3. Sample Balancing", "purpose": "Visual analysis of class distribution before vs after balancing and its impact on minority classes."},
             {"screen": "4. Explainable AI (XAI)", "purpose": "Permutation importance vs Gini importance charts and chemical feature impact breakdown."},
             {"screen": "5. Batch CSV Predictor", "purpose": "Upload CSV file, validate columns, run batch predictions, and download augmented results."},
-            {"screen": "6. Low Level Design (LLD)", "purpose": "Interactive academic LLD document viewer with one-click export for project viva/submission."}
+            {"screen": "6. Low Level Design (LLD)", "purpose": "Interactive LLD document viewer with one-click Markdown export."}
         ],
         "validation_attributes_table": [
             {"field": k, "type": "Float", "required": True, "unit": v["unit"], "allowed_range": f"[{v['min']}, {v['max']}]", "default_value": v["default"]}
@@ -117,21 +101,22 @@ LLD_DOCUMENT = {
         ]
     },
     "section_2_second_half_build_details": {
-        "client_side_validation": "Checks done in the browser: Numeric values only; min/max boundary enforcement on sliders; required file extension (.csv); maximum file upload limit (16 MB). Invalid fields show immediate red tooltip alerts.",
-        "server_side_validation": "Ensures all 11 required columns are present; casts inputs to float64; clamps rogue outliers to domain physiological boundaries; rejects non-numerical entries with HTTP 400 Bad Request.",
+        "client_side_validation": "Checks done in the browser: Numeric values only; min/max boundary enforcement on sliders; required file extension (.csv); maximum file upload limit (16 MB).",
+        "server_side_validation": "Ensures all 11 required chemical columns are present (age defaults to 3 years if omitted in CSV); casts inputs to float64; clamps rogue outliers to domain boundaries.",
         "components_design": [
             {"module": "DataLoader", "job": "Loads dataset from CSV, performs median imputation on missing values, drops surrogate ID columns.", "signature": "DataLoader.load_data(filepath: str) -> pd.DataFrame"},
             {"module": "SampleBalancer", "job": "Applies systematic resampled balancing with Gaussian perturbation to minority scores (3, 4, 7, 8).", "signature": "SampleBalancer.balance_samples(X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]"},
             {"module": "ModelTrainer", "job": "Trains Random Forest, Gradient Boosting, and Neural Network on scaled balanced vectors.", "signature": "ModelPipeline.train_and_evaluate() -> Dict"},
-            {"module": "CarefulScorer", "job": "Evaluates models using Macro F1, Weighted F1, MAE, Precision, and Recall to prevent majority-class flattery.", "signature": "ModelPipeline._compute_scores(y_true, y_pred) -> Dict"},
-            {"module": "XAIExplainer", "job": "Calculates model-agnostic Permutation Importance on test set to reveal true predictive power.", "signature": "permutation_importance(model, X_test, y_test, scoring='f1_weighted')"},
-            {"module": "WineSommelierEstimator", "job": "Computes cellar aging life (years) and market price tier ($) from chemical balance and quality.", "signature": "WineSommelierEstimator.calculate_aging_and_price(features, quality) -> Dict"},
+            {"module": "CarefulScorer", "job": "Evaluates models using Macro F1, Weighted F1, MAE, Precision, and Recall.", "signature": "ModelPipeline._compute_scores(y_true, y_pred) -> Dict"},
+            {"module": "XAIExplainer", "job": "Calculates model-agnostic Permutation Importance on test set.", "signature": "permutation_importance(model, X_test, y_test, scoring='f1_weighted')"},
+            {"module": "WineSommelierEstimator", "job": "Computes cellar aging life (years) and bottle price ($) from Base Price ($15) + 11 chemical properties + wine age.", "signature": "WineSommelierEstimator.calculate_aging_and_price(features, quality) -> Dict"},
             {"module": "WinePredictor", "job": "Inference service scaling real-time inputs and querying model in-memory cache.", "signature": "ModelPipeline.predict(features_dict, model_name) -> Dict"}
         ],
         "configurations_settings": {
             "test_split_ratio": 0.20,
             "random_seed": 42,
             "models_directory": "./models/",
+            "base_wine_price_usd": WineSommelierEstimator.BASE_PRICE,
             "rf_estimators": 150,
             "gb_estimators": 120,
             "mlp_hidden_layers": "(64, 32)",
@@ -140,49 +125,45 @@ LLD_DOCUMENT = {
         "interfaces_to_other_components": [
             {"endpoint": "GET /api/dataset", "request": "None", "response": "JSON with column stats, min/max/default, and class distribution."},
             {"endpoint": "GET /api/metrics", "request": "None", "response": "JSON with Macro F1, Weighted F1, MAE, and Confusion Matrix across 3 models."},
-            {"endpoint": "GET /api/features", "request": "None", "response": "JSON with Permutation vs Tree Feature Importances and chemical descriptions."},
-            {"endpoint": "POST /api/predict", "request": "JSON with 11 numeric features and selected model_name", "response": "JSON with predicted quality, probabilities, aging window, and price tier."},
+            {"endpoint": "GET /api/features", "request": "None", "response": "JSON with Permutation vs Tree Feature Importances and chemical + age metadata."},
+            {"endpoint": "POST /api/predict", "request": "JSON with 11 chemical features + wine age and selected model_name", "response": "JSON with predicted quality, probabilities, aging window, and calculated price."},
             {"endpoint": "POST /api/predict_batch", "request": "Multipart CSV file", "response": "JSON with validated row predictions and summary."},
             {"endpoint": "POST /api/run_unit_tests", "request": "None", "response": "JSON with UT-01 to UT-04 execution results."}
         ]
     },
     "section_3_data_design": {
         "key_schemas": [
-            {"table": "wine_samples", "key_columns": "11 chemical features (float), quality (int 3-8)", "who_can_write": "Admin / Lab Analyst"},
+            {"table": "wine_samples", "key_columns": "11 chemical features (float), age (years), quality (int 3-8)", "who_can_write": "Admin / Lab Analyst"},
             {"table": "model_artifacts", "key_columns": "scaler.joblib, random_forest.joblib, gradient_boosting.joblib, neural_network.joblib", "who_can_write": "Training Pipeline only"},
-            {"table": "prediction_logs", "key_columns": "timestamp, input_features, model_used, predicted_score, aging_score, price_tier", "who_can_write": "Prediction Service only"}
+            {"table": "prediction_logs", "key_columns": "timestamp, input_features, model_used, predicted_score, aging_score, estimated_price", "who_can_write": "Prediction Service only"}
         ],
-        "design_considerations": "Tabular float attributes are normalized to zero mean and unit variance via StandardScaler. The target variable 'quality' is discrete ordinal (3-8). Missing values are filled with column medians. No database required for runtime inference since pre-trained models are serialized via Joblib and loaded into memory."
+        "design_considerations": "Tabular float attributes are normalized to zero mean and unit variance via StandardScaler. Pre-trained models are serialized via Joblib and loaded into memory."
     },
     "section_4_other_frameworks": {
-        "session_management": "Stateless REST API design. Client preferences (e.g. active tab, chosen model) persist in browser localStorage with zero server-side session bloat.",
-        "caching": "Pre-trained models (Random Forest, Gradient Boosting, MLP) and StandardScaler are loaded into server RAM once upon application bootstrap and reused across all prediction requests for sub-millisecond inference.",
-        "if_it_does_not_apply": "User Authentication: Not applicable for standard educational ML demo; public read/predict access."
+        "session_management": "Stateless REST API design.",
+        "caching": "Pre-trained models and StandardScaler are loaded into server RAM once upon application bootstrap.",
+        "if_it_does_not_apply": "User Authentication: Not applicable; public read/predict access."
     },
     "section_5_6_7_testing_notes_references": {
         "unit_test_matrix": [
             {"test_id": "UT-01", "function": "clean_data", "input": "Row with missing chemical reading (NaN)", "expected_result": "Missing value filled with column median, no crash"},
             {"test_id": "UT-02", "function": "validate_file", "input": "File/payload missing 'alcohol' or other required columns", "expected_result": "Validation error: 'Missing required column: alcohol'"},
-            {"test_id": "UT-03", "function": "predict", "input": "Valid 11-feature dictionary with standard values", "expected_result": "Integer quality score between 3 and 8 with confidence probabilities"},
+            {"test_id": "UT-03", "function": "predict", "input": "Valid 11-feature + age dictionary with standard values", "expected_result": "Integer quality score between 3 and 8 with confidence probabilities & price"},
             {"test_id": "UT-04", "function": "predict", "input": "Empty dictionary or all-zero vector", "expected_result": "Gracefully uses LLD standard defaults, no exception thrown"}
         ],
         "key_notes_and_assumptions": [
             "Wine sensory evaluation is subjective (rated by human tasters), introducing noise into borderline classes.",
-            "Physico-chemical measurements do not capture vintage climate variations or specific oak barrel toast levels.",
+            "Bottle price starts at a base price ($15.00) and scales dynamically using all 11 chemical measurements, predicted quality, and bottle age.",
             "Accuracy alone flatters the model because scores 5 and 6 account for 82% of all samples. Macro F1 and MAE are mandatory."
         ],
         "references": [
             {"title": "UCI Wine Quality Dataset", "link": "https://archive.ics.uci.edu/dataset/186/wine+quality", "authors": "P. Cortez, A. Cerdeira, F. Almeida, T. Matos and J. Reis (2009)"},
-            {"title": "Scikit-Learn Documentation", "link": "https://scikit-learn.org/", "libraries": "scikit-learn 1.9.1, pandas 3.1.1, numpy 2.5.5, flask 3.1.3"},
+            {"title": "Scikit-Learn Documentation", "link": "https://scikit-learn.org/", "libraries": "scikit-learn, pandas, numpy, flask"},
             {"title": "Explainable Artificial Intelligence (XAI)", "link": "https://christophm.github.io/interpretable-ml-book/feature-importance.html", "method": "Permutation Feature Importance (Breiman 2001, Fisher et al. 2018)"}
         ]
     }
 }
 
-
-# ==========================================================
-# REST API ROUTES
-# ==========================================================
 
 @app.route("/")
 def index():
@@ -191,7 +172,6 @@ def index():
 
 @app.route("/api/dataset", methods=["GET"])
 def get_dataset_info():
-    """Returns dataset overview and column statistics."""
     sample_rows = df_cached.head(5).to_dict(orient="records")
     return jsonify({
         "status": "success",
@@ -202,7 +182,6 @@ def get_dataset_info():
 
 @app.route("/api/metrics", methods=["GET"])
 def get_metrics():
-    """Returns careful evaluation metrics across all models and balancing effect."""
     return jsonify({
         "status": "success",
         "metrics": pipeline_summary.get("metrics", pipeline.metrics),
@@ -213,7 +192,6 @@ def get_metrics():
 
 @app.route("/api/features", methods=["GET"])
 def get_features():
-    """Returns Explainable AI feature importances and metadata."""
     return jsonify({
         "status": "success",
         "feature_importances": pipeline_summary.get("feature_importances", pipeline.feature_importances),
@@ -223,7 +201,6 @@ def get_features():
 
 @app.route("/api/predict", methods=["POST"])
 def predict():
-    """Real-time prediction endpoint for 11 numeric features."""
     try:
         data = request.get_json(force=True) if request.is_json else request.form.to_dict()
         if not data:
@@ -240,7 +217,6 @@ def predict():
 
 @app.route("/api/predict_batch", methods=["POST"])
 def predict_batch():
-    """Batch prediction from uploaded CSV file."""
     try:
         if 'file' not in request.files:
             return jsonify({"status": "error", "message": "No file uploaded. Please upload a .csv file."}), 400
@@ -249,11 +225,10 @@ def predict_batch():
         if file.filename == '' or not file.filename.endswith('.csv'):
             return jsonify({"status": "error", "message": "Invalid file format. Please upload a valid .csv file."}), 400
 
-        # Read CSV
         df_batch = pd.read_csv(file)
 
-        # Validate required columns
-        missing_cols = [c for c in FEATURES_LIST if c not in df_batch.columns]
+        # Require the 11 chemical columns; 'age' is optional in CSV and defaults to 3 years if missing
+        missing_cols = [c for c in CHEMICAL_FEATURES if c not in df_batch.columns]
         if missing_cols:
             return jsonify({
                 "status": "error",
@@ -272,12 +247,12 @@ def predict_batch():
                 "quality_badge": pred_res["quality_badge"],
                 "aging_window": pred_res["aging_and_price"]["aging_window"],
                 "aging_tier": pred_res["aging_and_price"]["aging_tier"],
+                "estimated_price": pred_res["aging_and_price"]["estimated_price"],
                 "price_tier": pred_res["aging_and_price"]["price_tier"],
                 "price_badge": pred_res["aging_and_price"]["price_badge"],
-                **{c: row_dict.get(c) for c in FEATURES_LIST}
+                **{c: pred_res["inputs"][c] for c in FEATURES_LIST}
             })
 
-        # Summary statistics
         pred_scores = [r["predicted_quality"] for r in results]
         score_counts = pd.Series(pred_scores).value_counts().to_dict()
 
@@ -286,7 +261,7 @@ def predict_batch():
             "total_rows": len(results),
             "model_used": model_name,
             "score_distribution": {int(k): int(v) for k, v in score_counts.items()},
-            "results": results[:100], # return first 100 in JSON preview
+            "results": results[:100],
             "full_count": len(results)
         })
     except Exception as e:
@@ -295,20 +270,16 @@ def predict_batch():
 
 @app.route("/api/lld", methods=["GET"])
 def get_lld():
-    """Returns the full Low Level System Design document."""
     return jsonify({"status": "success", "lld": LLD_DOCUMENT})
 
 
 @app.route("/api/run_unit_tests", methods=["POST", "GET"])
 def run_unit_tests():
-    """Executes the 4 unit tests (UT-01 to UT-04) live and returns structured results."""
     test_results = []
 
-    # UT-01: clean_data with missing values
     try:
         sample_missing = {k: FEATURE_METADATA[k]["default"] for k in FEATURES_LIST}
         sample_missing["alcohol"] = None
-        # Clean / Impute
         cleaned_val = sample_missing["alcohol"] if sample_missing["alcohol"] is not None else FEATURE_METADATA["alcohol"]["default"]
         test_results.append({
             "test_id": "UT-01",
@@ -323,10 +294,9 @@ def run_unit_tests():
             "status": "FAILED", "details": str(e)
         })
 
-    # UT-02: validate_file without required columns
     try:
         incomplete_df = pd.DataFrame({"fixed acidity": [7.4], "volatile acidity": [0.7]})
-        missing = [c for c in FEATURES_LIST if c not in incomplete_df.columns]
+        missing = [c for c in CHEMICAL_FEATURES if c not in incomplete_df.columns]
         if missing:
             test_results.append({
                 "test_id": "UT-02",
@@ -346,7 +316,6 @@ def run_unit_tests():
             "status": "FAILED", "details": str(e)
         })
 
-    # UT-03: predict one valid row
     try:
         valid_input = {k: FEATURE_METADATA[k]["default"] for k in FEATURES_LIST}
         res = pipeline.predict(valid_input, "Random Forest")
@@ -355,7 +324,7 @@ def run_unit_tests():
             test_results.append({
                 "test_id": "UT-03",
                 "function": "predict",
-                "description": "One valid row prediction",
+                "description": "One valid row prediction (11 chemical + age)",
                 "status": "PASSED",
                 "details": f"Returned valid quality score ({quality}) with Sommelier aging ({res['aging_and_price']['aging_window']}) & price ({res['aging_and_price']['price_badge']})."
             })
@@ -370,7 +339,6 @@ def run_unit_tests():
             "status": "FAILED", "details": str(e)
         })
 
-    # UT-04: predict empty input
     try:
         res_empty = pipeline.predict({}, "Random Forest")
         test_results.append({
@@ -397,7 +365,6 @@ def run_unit_tests():
 
 @app.route("/api/export_lld_markdown", methods=["GET"])
 def export_lld_markdown():
-    """Generates a downloadable Markdown document formatted for student submission."""
     md_lines = [
         f"# {LLD_DOCUMENT['title']}",
         f"**Course**: {LLD_DOCUMENT['academic_metadata']['course']} | **Level**: {LLD_DOCUMENT['academic_metadata']['level']}",
@@ -424,7 +391,7 @@ def export_lld_markdown():
         md_lines.append(f"| {s['screen']} | {s['purpose']} |")
 
     md_lines.extend([
-        "\n### 2.3 Validations, Defaults, Attributes (11 Chemical Inputs)",
+        "\n### 2.3 Validations, Defaults, Attributes (11 Chemical Inputs + Wine Age)",
         "| Field | Type | Required | Unit | Allowed Range | Default Value |",
         "|---|---|---|---|---|---|"
     ])
